@@ -4,12 +4,12 @@ A quick crash course of about **5–6 hours**: about 1 h of reading, then 3 hand
 Read each section, then do its exercise. Each exercise is a Python file with `TODO`s and built-in checks.
 Full solutions are in `training/solutions/`, so try the exercise yourself first.
 
-| Step | Read | Do | Time |
-|---|---|---|---|
-| 1 | §1–3 Poker for bot builders | `python training/ex1_poker_math.py` | 1 h 15 |
-| 2 | §4 PyTorch essentials | `python training/ex2_pytorch_basics.py` | 1 h 45 |
-| 3 | §5 Reinforcement learning for poker | `python training/ex3_reinforce_pushfold.py` | 1 h 45 |
-| 4 | §6 How this repo works | run `scripts/evaluate.py` on `bot/bot.py`, then read `bot/bot.py` | 30 min |
+| Step | Read | Do | Time | Status |
+|---|---|---|---|---|
+| 1 | §1–3 Poker for bot builders | `python training/ex1_poker_math.py` | 1 h 15 | ✅ Done (30 Nov): 12/13 on first try; fixed `ev_bet` (subtract the bet when called) and `ci95` (n−1, ÷√n, 1.96) |
+| 2 | §4 PyTorch essentials | `python training/ex2_pytorch_basics.py` | 1 h 45 | ⬜ Next |
+| 3 | §5 Reinforcement learning for poker | `python training/ex3_reinforce_pushfold.py` | 1 h 45 | ⬜ |
+| 4 | §6 How this repo works | run `scripts/evaluate.py` on `bot/bot.py`, then read `bot/bot.py` | 30 min | ⬜ |
 
 ### Setup (once)
 

@@ -16,6 +16,10 @@ Also join the Discord (https://discord.gg/KpK7WVnTds), because the 2027 environm
 - [x] Bot v0: equity net + pot-odds rules + opponent aggression tracker. Passes the official validator's rules.
 - [x] Code on GitHub: https://github.com/aurelien-blanquet/Hackathon-Fullhouse
 - [ ] **Before Week 1: do the crash course in `training/`** (≈ 5–6 h: poker maths, PyTorch, REINFORCE on push/fold)
+  - [x] Exercise 1: poker maths (30 Nov)
+  - [ ] Exercise 2: PyTorch basics
+  - [ ] Exercise 3: REINFORCE push/fold
+  - [ ] Step 4: read `bot/bot.py`, run `evaluate.py`
 
 ## Week 1: 1–7 Dec · Supervised learning, properly
 *DL concepts: loss functions, label noise, data augmentation, overfitting, ablations.*
