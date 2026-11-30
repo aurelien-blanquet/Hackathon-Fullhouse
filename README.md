@@ -32,10 +32,8 @@ tools/             precheck.py (validator rules), make_exercises.py (regenerates
 ```
 
 ## Quick start
+Install: see **Setup** in [`training/README.md`](training/README.md#setup-once) (macOS / Linux / Windows). Then:
 ```bash
-python3.12 -m venv venv && . venv/bin/activate
-pip install eval7 numpy scipy treys scikit-learn torch
-
 python scripts/gen_equity_data.py --n 5000 --rollouts 5000 --out data/equity_val.npz --seed 999
 python scripts/gen_equity_data.py --n 1500000 --rollouts 100 --out data/equity_train.npz
 python scripts/train_equity.py --epochs 8 --out bot/data/equity_net.npz

@@ -1,0 +1,6 @@
+eval7
+numpy
+scipy
+treys
+scikit-learn
+torch

@@ -11,11 +11,31 @@ Full solutions are in `training/solutions/`, so try the exercise yourself first.
 | 3 | §5 Reinforcement learning for poker | `python training/ex3_reinforce_pushfold.py` | 1 h 45 |
 | 4 | §6 How this repo works | run `scripts/evaluate.py` on `bot/bot.py`, then read `bot/bot.py` | 30 min |
 
-Setup (once):
+### Setup (once)
+
+**macOS / Linux**
 ```bash
-python3.12 -m venv venv && source venv/bin/activate
-pip install eval7 numpy scipy treys scikit-learn torch
+cd Hackathon-Fullhouse
+python3 -m venv .venv                      # use the python you have (any version >= 3.12)
+source .venv/bin/activate                  # your prompt now starts with (.venv)
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python training/ex1_poker_math.py          # check: should print "3/13 passed"
 ```
+
+**Windows (PowerShell)**
+```powershell
+cd Hackathon-Fullhouse
+py -m venv .venv
+.venv\Scripts\Activate.ps1                 # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python training\ex1_poker_math.py
+```
+
+Troubleshooting: always use `python -m pip` rather than bare `pip`, which may not be on your PATH.
+`No module named pip` → `python3 -m ensurepip --upgrade`. On Ubuntu/Debian, if `venv` fails → `sudo apt install python3-venv`.
+Open a new terminal later? Re-run only the `activate` line.
 
 ---
 
