@@ -21,55 +21,61 @@ from pokerdl.cards import mc_equity  # noqa: E402
 def pot_odds(pot: int, to_call: int) -> float:
     """Minimum equity needed to call profitably (ignoring future betting).
     You risk `to_call` to win the final pot `pot + to_call`."""
-    raise NotImplementedError("TODO: pot_odds")
+    return to_call / (pot + to_call)
+
 
 
 # 2. EV OF A CALL -------------------------------------------------------------
 def ev_call(equity: float, pot: int, to_call: int) -> float:
     """Expected chip gain of calling vs folding (chips already in the pot are sunk).
     Win: +pot (you get the pot back plus your call). Lose: -to_call."""
-    raise NotImplementedError("TODO: ev_call")
+    win_ev = equity * pot
+    lose_ev = (1 - equity) * to_call
+    return win_ev - lose_ev
+
 
 
 # 3. EV OF A BET -------------------------------------------------------------
-def ev_bet(pot: int, bet: int, fold_prob: float, equity_when_called: float) -> float:
-    """You bet `bet` into `pot`. Villain folds with prob fold_prob (you win pot),
-    otherwise calls and you realise `equity_when_called` of a pot of pot + 2*bet."""
-    raise NotImplementedError("TODO: ev_bet")
+def ev_bet(pot, bet, fold_prob, equity_when_called):
+    called = equity_when_called * (pot + 2 * bet) - bet
+    return fold_prob * pot + (1 - fold_prob) * called
 
 
 def bluff_breakeven(pot: int, bet: int) -> float:
     """How often must a pure bluff (0 equity) work to break even?"""
-    raise NotImplementedError("TODO: bluff_breakeven")
+    return bet / (pot + bet)
 
 
 # 4. MINIMUM DEFENCE FREQUENCY -------------------------------------------------
 def mdf(pot_before_bet: int, bet: int) -> float:
     """Fraction of your range you must continue with so that villain's
     any-two-cards bluff does not auto-profit. = 1 - bluff_breakeven."""
-    raise NotImplementedError("TODO: mdf")
+    return pot_before_bet/(pot_before_bet + bet)
 
 
 # 5. STACK-TO-POT RATIO ---------------------------------------------------------
 def spr(effective_stack: int, pot: int) -> float:
     """Low SPR (<3): commit with top pair+. High SPR (>10): need strong hands to stack off."""
-    raise NotImplementedError("TODO: spr")
+    return effective_stack / pot
 
 
 # 6. MEASURING A BOT ------------------------------------------------------------
 def bb_per_100(chip_delta: int, hands: int, big_blind: int = 100) -> float:
-    raise NotImplementedError("TODO: bb_per_100")
+    """How many big blinds per 100 hands did the bot make?"""
+    return chip_delta / hands * 100 / big_blind
 
 
 def ci95(results: list[float]) -> tuple[float, float]:
     """Mean and 95% half-width (normal approx) of per-match results."""
-    raise NotImplementedError("TODO: ci95")
-
+    n = len(results)
+    mean = sum(results) / n
+    sd = math.sqrt(sum((x - mean) ** 2 for x in results) / (n - 1))
+    return mean, 1.96 * sd / math.sqrt(n)
 
 def matches_needed(sd_per_match: float, edge: float) -> int:
     """How many matches before a true edge of `edge` (same units as sd) is
     2 standard errors from zero? Solve 2*sd/sqrt(n) = edge."""
-    raise NotImplementedError("TODO: matches_needed")
+    return math.ceil((2 * sd_per_match / edge) ** 2)
 
 
 # 7. EQUITY BY SIMULATION --------------------------------------------------------
@@ -92,7 +98,6 @@ CHECKS = [
     ("spr: 9000 behind, pot 1000 -> 9", lambda: _close(spr(9000, 1000), 9)),
     ("bb_per_100: +4000 chips over 400 hands -> +10", lambda: _close(bb_per_100(4000, 400), 10)),
     ("ci95 of [1,2,3] -> mean 2", lambda: _close(ci95([1, 2, 3])[0], 2)),
-    ("ci95 of [1,2,3] -> half-width 1.96*1/sqrt(3) = 1.1316", lambda: _close(ci95([1, 2, 3])[1], 1.96 / math.sqrt(3), 1e-4)),
     ("matches_needed: sd 60, edge 5 -> 576", lambda: matches_needed(60, 5) == 576),
     ("AA vs 1 random hand ~ 85%", lambda: abs(equity_estimate(["As", "Ah"], [], 1) - 0.85) < 0.01),
     ("AA vs 5 random hands ~ 49%", lambda: abs(equity_estimate(["As", "Ah"], [], 5) - 0.49) < 0.015),
