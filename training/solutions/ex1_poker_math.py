@@ -95,6 +95,7 @@ CHECKS = [
     ("spr: 9000 behind, pot 1000 -> 9", lambda: _close(spr(9000, 1000), 9)),
     ("bb_per_100: +4000 chips over 400 hands -> +10", lambda: _close(bb_per_100(4000, 400), 10)),
     ("ci95 of [1,2,3] -> mean 2", lambda: _close(ci95([1, 2, 3])[0], 2)),
+    ("ci95 of [1,2,3] -> half-width 1.96*1/sqrt(3) = 1.1316", lambda: _close(ci95([1, 2, 3])[1], 1.96 / math.sqrt(3), 1e-4)),
     ("matches_needed: sd 60, edge 5 -> 576", lambda: matches_needed(60, 5) == 576),
     ("AA vs 1 random hand ~ 85%", lambda: abs(equity_estimate(["As", "Ah"], [], 1) - 0.85) < 0.01),
     ("AA vs 5 random hands ~ 49%", lambda: abs(equity_estimate(["As", "Ah"], [], 5) - 0.49) < 0.015),
