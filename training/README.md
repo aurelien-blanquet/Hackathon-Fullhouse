@@ -15,7 +15,10 @@ Full solutions are in `training/solutions/`, so try the exercise yourself first.
 
 **macOS / Linux**
 ```bash
+# first time only:
+git clone https://github.com/aurelien-blanquet/Hackathon-Fullhouse.git
 cd Hackathon-Fullhouse
+git pull                                   # every time: get the latest version
 python3 -m venv .venv                      # use the python you have (any version >= 3.12)
 source .venv/bin/activate                  # your prompt now starts with (.venv)
 python -m pip install --upgrade pip
@@ -25,7 +28,10 @@ python training/ex1_poker_math.py          # check: should print "3/13 passed"
 
 **Windows (PowerShell)**
 ```powershell
+# first time only:
+git clone https://github.com/aurelien-blanquet/Hackathon-Fullhouse.git
 cd Hackathon-Fullhouse
+git pull                                     # every time: get the latest version
 py -m venv .venv
 .venv\Scripts\Activate.ps1                 # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 python -m pip install --upgrade pip
@@ -35,7 +41,7 @@ python training\ex1_poker_math.py
 
 Troubleshooting: always use `python -m pip` rather than bare `pip`, which may not be on your PATH.
 `No module named pip` → `python3 -m ensurepip --upgrade`. On Ubuntu/Debian, if `venv` fails → `sudo apt install python3-venv`.
-Open a new terminal later? Re-run only the `activate` line.
+Coming back later? `cd Hackathon-Fullhouse`, `git pull`, re-run the `activate` line, and if `requirements.txt` changed, the `pip install -r` line.
 
 ---
 
