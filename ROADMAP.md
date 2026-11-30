@@ -13,7 +13,9 @@ Also join the Discord (https://discord.gg/KpK7WVnTds), because the 2027 environm
 ## Week 0: Sun 30 Nov (done in the kickoff session)
 - [x] Fast in-process simulator (~10k hands/s) and a 6-max benchmark script (bb/100 ± CI)
 - [x] Monte Carlo equity labels, an equity MLP trained in PyTorch, and export to numpy
-- [x] Bot v0: equity net + pot-odds rules + opponent aggression tracker. Passes the official validator.
+- [x] Bot v0: equity net + pot-odds rules + opponent aggression tracker. Passes the official validator's rules.
+- [x] Code on GitHub: https://github.com/aurelien-blanquet/Hackathon-Fullhouse
+- [ ] **Before Week 1: do the crash course in `training/`** (≈ 5–6 h: poker maths, PyTorch, REINFORCE on push/fold)
 
 ## Week 1: 1–7 Dec · Supervised learning, properly
 *DL concepts: loss functions, label noise, data augmentation, overfitting, ablations.*
