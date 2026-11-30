@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- poker bot project ---
+data/*.npz
+data/*.log
+!bot/data/*.npz
