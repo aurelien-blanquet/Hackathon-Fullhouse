@@ -2,7 +2,7 @@
 Train the equity MLP in PyTorch, then export weights to a plain .npz that the
 bot runs with numpy only (PyTorch is NOT available in the competition sandbox).
 
-  python scripts/train_equity.py --epochs 8 --out bot/data/equity_net.npz
+  python scripts/train_equity.py --epochs 8 --out bots/v0/data/equity_net.npz
 
 Ideas to try (each is a good DL exercise):
   * no augmentation vs suit-permutation augmentation  -> see the val error gap
@@ -63,7 +63,7 @@ def main():
     ap.add_argument("--bs", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--no-aug", action="store_true")
-    ap.add_argument("--out", default="bot/data/equity_net.npz")
+    ap.add_argument("--out", default="bots/v0/data/equity_net.npz")
     a = ap.parse_args()
 
     d = np.load(a.train)

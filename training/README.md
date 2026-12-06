@@ -7,9 +7,9 @@ Full solutions are in `training/solutions/`, so try the exercise yourself first.
 | Step | Read | Do | Time | Status |
 |---|---|---|---|---|
 | 1 | §1–3 Poker for bot builders | `python training/ex1_poker_math.py` | 1 h 15 | ✅ Done (30 Nov): 12/13 on first try; fixed `ev_bet` (subtract the bet when called) and `ci95` (n−1, ÷√n, 1.96) |
-| 2 | §4 PyTorch essentials | `python training/ex2_pytorch_basics.py` | 1 h 45 | ⬜ Next |
-| 3 | §5 Reinforcement learning for poker | `python training/ex3_reinforce_pushfold.py` | 1 h 45 | ⬜ |
-| 4 | §6 How this repo works | run `scripts/evaluate.py` on `bot/bot.py`, then read `bot/bot.py` | 30 min | ⬜ |
+| 2 | §4 PyTorch essentials | `python training/ex2_pytorch_basics.py` | 1 h 45 | ✅ Done (6 Dec) |
+| 3 | §5 Reinforcement learning for poker | `python training/ex3_reinforce_pushfold.py` | 1 h 45 | ✅ Done (6 Dec) |
+| 4 | §6 How this repo works | run `scripts/evaluate.py` on `bots/v0/bot.py`, then read `bots/v0/bot.py` | 30 min | ⬜ |
 
 ### Setup (once)
 
@@ -178,15 +178,16 @@ pokerdl/sim.py          in-process match simulator, ~10k hands/s, same semantics
 pokerdl/cards.py        card encoding (113-dim input) + Monte Carlo equity with eval7
 pokerdl/preflop.py      the 169 starting hands, combos, features (used by the exercises)
 scripts/gen_equity_data.py   → data/equity_*.npz     (labels for the equity net)
-scripts/train_equity.py      → bot/data/equity_net.npz (PyTorch training + numpy export)
+scripts/train_equity.py      → bots/v0/data/equity_net.npz (PyTorch training + numpy export)
 scripts/evaluate.py          benchmark: bb/100 ± 95% CI at 6-max tables
 tools/precheck.py            official validator rules + its test states, before submitting
-bot/bot.py              THE submission: equity net + pot-odds rules + opponent tracker
+bots/v0/bot.py          baseline bot: equity net + pot-odds rules + opponent tracker
+bots/v1/bot.py          current submission: EV bot with opponent modelling (docs/v1-design.md)
 ```
 
 ```bash
-python scripts/evaluate.py bot/bot.py --matches 300   # v0 ≈ +29 bb/100 vs the reference field
-python tools/precheck.py bot/bot.py path/to/fullhouse-engine/sandbox/validator.py
+python scripts/evaluate.py bots/v0/bot.py --matches 300   # v0 ≈ +29 bb/100 vs the reference field
+python tools/precheck.py bots/v1/bot.py path/to/fullhouse-engine/sandbox/validator.py
 ```
 
 ## You're ready for week 2 when you can…

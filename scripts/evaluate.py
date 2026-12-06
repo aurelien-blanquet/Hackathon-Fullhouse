@@ -1,7 +1,7 @@
 """
 Benchmark a bot at 6-max tables against a field of opponents.
 
-  python scripts/evaluate.py bot/bot.py --field shark aggressor mathematician template ref_bot_2 --matches 200
+  python scripts/evaluate.py bots/v0/bot.py --field shark aggressor mathematician template ref_bot_2 --matches 200
 
 Reports win rate in bb/100 (big blinds won per 100 hands) with a 95% CI.
 The hero's seat is rotated every match; the field is shuffled.
