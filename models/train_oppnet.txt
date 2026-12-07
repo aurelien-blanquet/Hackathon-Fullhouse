@@ -1,0 +1,51 @@
+train 667,595 decisions, val 85,959
+baseline (action frequencies only): val loss 0.6750
+epoch 1/40  train loss 0.7340  val loss 0.6655  (5s)
+epoch 2/40  train loss 0.6459  val loss 0.6221  (4s)
+epoch 3/40  train loss 0.5949  val loss 0.5705  (4s)
+epoch 4/40  train loss 0.5493  val loss 0.5177  (5s)
+epoch 5/40  train loss 0.5070  val loss 0.4792  (4s)
+epoch 6/40  train loss 0.4826  val loss 0.4587  (4s)
+epoch 7/40  train loss 0.4645  val loss 0.4430  (5s)
+epoch 8/40  train loss 0.4540  val loss 0.4305  (4s)
+epoch 9/40  train loss 0.4427  val loss 0.4188  (4s)
+epoch 10/40  train loss 0.4337  val loss 0.4101  (4s)
+epoch 11/40  train loss 0.4253  val loss 0.4039  (4s)
+epoch 12/40  train loss 0.4221  val loss 0.3974  (5s)
+epoch 13/40  train loss 0.4153  val loss 0.3993  (5s)
+epoch 14/40  train loss 0.4105  val loss 0.3897  (5s)
+epoch 15/40  train loss 0.4069  val loss 0.3841  (4s)
+epoch 16/40  train loss 0.4047  val loss 0.3809  (4s)
+epoch 17/40  train loss 0.4014  val loss 0.3771  (4s)
+epoch 18/40  train loss 0.3983  val loss 0.3735  (4s)
+epoch 19/40  train loss 0.3951  val loss 0.3699  (4s)
+epoch 20/40  train loss 0.3934  val loss 0.3663  (4s)
+epoch 21/40  train loss 0.3900  val loss 0.3660  (5s)
+epoch 22/40  train loss 0.3896  val loss 0.3638  (6s)
+epoch 23/40  train loss 0.3856  val loss 0.3585  (6s)
+epoch 24/40  train loss 0.3831  val loss 0.3571  (5s)
+epoch 25/40  train loss 0.3797  val loss 0.3533  (5s)
+epoch 26/40  train loss 0.3762  val loss 0.3517  (5s)
+epoch 27/40  train loss 0.3749  val loss 0.3467  (5s)
+epoch 28/40  train loss 0.3724  val loss 0.3456  (4s)
+epoch 29/40  train loss 0.3710  val loss 0.3424  (5s)
+epoch 30/40  train loss 0.3706  val loss 0.3423  (5s)
+epoch 31/40  train loss 0.3675  val loss 0.3419  (5s)
+epoch 32/40  train loss 0.3671  val loss 0.3485  (4s)
+epoch 33/40  train loss 0.3653  val loss 0.3367  (5s)
+epoch 34/40  train loss 0.3640  val loss 0.3341  (4s)
+epoch 35/40  train loss 0.3613  val loss 0.3333  (4s)
+epoch 36/40  train loss 0.3594  val loss 0.3367  (4s)
+epoch 37/40  train loss 0.3585  val loss 0.3315  (5s)
+epoch 38/40  train loss 0.3549  val loss 0.3324  (5s)
+epoch 39/40  train loss 0.3553  val loss 0.3277  (4s)
+epoch 40/40  train loss 0.3554  val loss 0.3262  (4s)
+
+val loss on the same decisions, giving the model only the last k actions of the opponent:
+  k =   0   loss 0.5732
+  k =   5   loss 0.3963
+  k =  20   loss 0.3027
+  k =  50   loss 0.2780
+  k =  96   loss 0.2702
+
+exported -> /home/claude/hackathon-fullhouse/bots/v2/data/oppnet.npz; numpy vs torch max diff 2.1e-07

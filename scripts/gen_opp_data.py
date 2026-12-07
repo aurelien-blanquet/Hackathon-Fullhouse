@@ -1,0 +1,38 @@
+"""
+Generate the opponent-model dataset.
+
+  python scripts/gen_opp_data.py --matches 600 --out data/opp_train.npz
+  python scripts/gen_opp_data.py --matches 80  --out data/opp_val.npz --seed0 900000
+"""
+import argparse
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from pokerdl.oppdata import gen_match, pack  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--matches", type=int, default=600)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seed0", type=int, default=100000)
+    ap.add_argument("--workers", type=int, default=2)
+    a = ap.parse_args()
+    t = time.time()
+    with Pool(a.workers) as p:
+        results = p.map(gen_match, range(a.seed0, a.seed0 + a.matches), chunksize=4)
+    d = pack(results)
+    np.savez_compressed(a.out, **d)
+    counts = np.bincount(d["action"], minlength=3) / len(d["action"])
+    print(f"{len(d['action']):,} decisions from {a.matches} matches in {time.time() - t:.0f}s -> {a.out}")
+    print(f"actions: fold {counts[0]:.0%}  passive {counts[1]:.0%}  aggressive {counts[2]:.0%};"
+          f"  median history length {int(np.median(d['hist_hi'] - d['hist_lo']))} actions")
+
+
+if __name__ == "__main__":
+    main()

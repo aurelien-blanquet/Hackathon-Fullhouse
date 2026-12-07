@@ -13,7 +13,13 @@ Plan to January: [`ROADMAP.md`](ROADMAP.md).
 | vs opponent population, same tables (bb won per 400-hand match) | +169 ± 28 | **+282 ± 32** |
 | vs the 5 reference bots (bb/100) | +29 ± 3 | **+66 ± 10** |
 
+v2 (v1 + neural opponent model) beats v1 by **≈ +72 ± 34 bb per match** (400 paired matches): it is the new best bot, `dist/bot_v2.zip`.
+
 How it works and what we learned building it: [`docs/v1-design.md`](docs/v1-design.md).
+
+**v2 = v1 + a neural opponent model** that reads each opponent's past actions and
+predicts what they'll do with any hand ([`docs/v2-neural-opponent-model.md`](docs/v2-neural-opponent-model.md)).
+**Your TODOs are in `pokerdl/oppnet_model.py`**, with checks in `tests/test_oppnet_model.py`.
 
 ## Competition constraints (2026 rules from the official engine repo; the 2027 rules may differ)
 - You submit `decide(state) -> action`, called once per action. The limit is **2 s per action, 0.5 CPU core and 768 MB RAM**.
@@ -40,9 +46,13 @@ scripts/
   trace_hand.py        print v1's reasoning (EVs, ranges) in its worst hands
   calibrate.py         v1's predicted fold rates / EV vs what actually happened
 bots/v0/           baseline: equity net + pot-odds rules
-bots/v1/           CURRENT SUBMISSION: EV bot with online opponent modelling (bot.py + data/)
+bots/v1/           EV bot with online opponent modelling (bot.py + data/)
+bots/v2/           CURRENT BEST: v1 + neural opponent model (data/oppnet.npz)
+pokerdl/oppdata.py, scripts/gen_opp_data.py   dataset: every decision of simulated bots (with their true hands)
+pokerdl/oppnet_model.py   YOUR opponent network (TODOs); solution in pokerdl/solutions/
+scripts/train_oppnet.py   train it, measure in-context learning, export to numpy
 docs/              design notes
-tests/             shadow-table tests against the real engine (python -m pytest tests)
+tests/             shadow table vs the real engine; checks for your opponent network (python -m pytest tests)
 training/          crash-course guide + exercises (TODO versions) + solutions/
 tools/             precheck.py (validator rules), make_exercises.py (regenerates the TODO files)
 ```
@@ -56,6 +66,6 @@ python scripts/train_equity.py --epochs 8 --out bots/v0/data/equity_net.npz
 python scripts/compare.py bots/v1/bot.py bots/v0/bot.py --matches 300   # is my change better?
 python scripts/evaluate.py bots/v1/bot.py --matches 200                 # vs the reference bots
 ```
-Submit: zip the **contents** of `bots/v1/` (`bot.py` at the root of the zip, plus `data/`).
+Submit: zip the **contents** of `bots/v2/` (`bot.py` at the root of the zip, plus `data/`).
 Before submitting, run the official validator from the engine repo against the zip:
 `python sandbox/validator.py path/to/bot.zip`.

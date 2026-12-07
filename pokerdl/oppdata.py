@@ -1,0 +1,150 @@
+"""
+Dataset for the neural opponent model.
+
+We simulate many 6-max matches between varied bots. Because WE run the
+simulator, we know every bot's cards: for each decision we record
+
+  situation  what the bot was facing (15 features, same encoding as the bot uses)
+  E          the bot's true hand strength (equity vs one random hand)
+  action     0 fold, 1 passive (check/call), 2 aggressive (bet/raise/all-in)
+
+plus which (match, bot) it belongs to and the hand number, so the training
+script can give the network that bot's EARLIER actions in the match as its
+"history" (situations + actions only, never cards: exactly what a real bot
+can observe through match_action_log).
+
+  python scripts/gen_opp_data.py --matches 600 --out data/opp_train.npz
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+import random
+from pathlib import Path
+
+import numpy as np
+
+from pokerdl.population import ARCHETYPES, KEYS, jitter, make_param_bot
+from pokerdl.sim import REFBOTS, PokerEngine, STARTING_STACK, load_bot
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_v2():
+    os.environ["BOT_DATA_DIR"] = str(ROOT / "bots" / "v2" / "data")
+    spec = importlib.util.spec_from_file_location("v2data", ROOT / "bots" / "v2" / "bot.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+V2 = load_v2()
+
+# Wider than the test population on purpose: the network must learn to READ a
+# style from history, not memorise the handful of archetypes we evaluate on.
+PARAM_RANGES = {"play": (0.6, 1.8), "open": (0.9, 2.3), "bet": (0.85, 2.1), "bluff": (0.0, 0.5),
+                "call": (0.35, 1.6), "size": (0.3, 1.5), "noise": (0.0, 0.4)}
+
+
+def random_bot_spec(rng: random.Random, v0_path: str):
+    r = rng.random()
+    if r < 0.60:
+        return ("param", {k: rng.uniform(*PARAM_RANGES[k]) for k in KEYS})
+    if r < 0.75:
+        return ("param", jitter(ARCHETYPES[rng.choice(list(ARCHETYPES))], rng, 0.25))
+    if r < 0.90:
+        return ("file", REFBOTS[rng.choice(sorted(REFBOTS))])
+    return ("file", v0_path)
+
+
+def gen_match(seed: int, n_hands: int = 400):
+    """Play one match; return a list of decision records (dicts)."""
+    rng = random.Random(seed)
+    v0 = str(ROOT / "bots" / "v0" / "bot.py")
+    specs = [random_bot_spec(rng, v0) for _ in range(6)]
+    bots = []
+    for i, (kind, arg) in enumerate(specs):
+        bots.append(make_param_bot(arg, seed * 7 + i) if kind == "param" else load_bot(arg))
+    ids = [f"s{seed}_b{i}" for i in range(6)]
+    stacks = {b: STARTING_STACK for b in ids}
+    records = []
+    dealer = 0
+    for h in range(n_hands):
+        alive = [b for b in ids if stacks[b] > 0]
+        if len(alive) < 2:
+            break
+        n = len(alive)
+        d = dealer % n
+        start = [stacks[b] for b in alive]
+        eng = PokerEngine(f"m_h{h:04d}", alive, d, {b: stacks[b] for b in alive}, seed * 100003 + h)
+        state = eng.start_hand()
+        match_log = []
+        while state["type"] == "action_request":
+            seat = state["seat_to_act"]
+            bid = alive[seat]
+            # context exactly as an observer reconstructs it
+            sh = V2.Shadow(start, d)
+            for e in state["action_log"]:
+                if e["action"] in ("small_blind", "big_blind"):
+                    continue
+                sh.apply(e["seat"], e["action"], e.get("amount") or 0)
+            ctx = sh.context(seat)
+            board = [V2.IDX[c] for c in state["community_cards"]]
+            hole = [V2.IDX[c] for c in state["your_cards"]]
+            E = float(V2.equity_vs_random(board, hole)[V2.COMBO_ID[hole[0], hole[1]]])
+            sit = V2.situation_features(ctx["street"], ctx["owed"], ctx["pot"], ctx["raises"],
+                                        ctx["n_in"], V2.rel_position(seat, d, n), sh.stack[seat])
+            state["match_action_log"] = match_log[-200:]
+            try:
+                act = bots[ids.index(bid)](state)
+            except Exception:
+                act = {"action": "fold"}
+            match_log.append({"hand_num": h, "seat": seat, "bot_id": bid,
+                              "action": act.get("action"), "amount": act.get("amount")})
+            a2, m2 = sh.normalize(seat, act.get("action"), act.get("amount"))
+            kind = sh.apply(seat, a2, m2)
+            records.append((ids.index(bid), h, sit, E, V2.action_class(kind)))
+            state = eng.apply_action(seat, act)
+        stacks.update(state["final_stacks"])
+        dealer += 1
+    return seed, records
+
+
+def pack(results):
+    """Turn per-match records into flat arrays sorted by (match, bot, time), with
+    hist_lo/hist_hi = the slice of rows that form each row's history (same bot,
+    same match, EARLIER hands only)."""
+    sits, Es, acts, groups, hands = [], [], [], [], []
+    g = 0
+    for seed, recs in results:
+        for b in range(6):
+            mine = [r for r in recs if r[0] == b]
+            for _, h, sit, E, a in mine:
+                sits.append(sit)
+                Es.append(E)
+                acts.append(a)
+                groups.append(g)
+                hands.append(h)
+            g += 1
+    sits = np.array(sits, dtype=np.float32)
+    Es = np.array(Es, dtype=np.float32)
+    acts = np.array(acts, dtype=np.int64)
+    groups = np.array(groups, dtype=np.int64)
+    hands = np.array(hands, dtype=np.int64)
+    n = len(acts)
+    hist_lo = np.empty(n, dtype=np.int64)
+    hist_hi = np.empty(n, dtype=np.int64)
+    i = 0
+    while i < n:
+        j = i
+        while j < n and groups[j] == groups[i]:
+            j += 1
+        # rows i..j-1 belong to one (match, bot), in time order
+        first_of_hand = {}
+        for k in range(i, j):
+            first_of_hand.setdefault(hands[k], k)
+        for k in range(i, j):
+            hist_lo[k] = i
+            hist_hi[k] = first_of_hand[hands[k]]      # only earlier hands are history
+        i = j
+    return dict(sit=sits, E=Es, action=acts, group=groups, hand=hands, hist_lo=hist_lo, hist_hi=hist_hi)

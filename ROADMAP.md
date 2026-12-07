@@ -33,10 +33,13 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 
 ## Weeks 2–3: 8–21 Dec · Neural opponent model (the deep learning core; your TODOs, ~1/3 of the code)
 *DL concepts: sequence/set encoders, conditioning, cross-entropy on action prediction, in-context adaptation.*
-- [ ] Dataset: simulate millions of decisions from a varied bot population, logging what each bot faced and did
-- [ ] Network: reads an opponent's past actions in the match + the current situation + hand strength → P(fold / call / raise)
-- [ ] Train in PyTorch, export to numpy, plug in place of the hand-made frequency tables and call multiplier
-- [ ] Measure with `scripts/calibrate.py` and `scripts/compare.py` (target: beat v1)
+- [x] Dataset: 668k decisions from 500 simulated matches, with each bot's true hand (7 Dec)
+- [x] Network: DeepSets history encoder + action head → P(fold / passive / aggressive); val loss 0.326 vs 0.675 baseline;
+      in-context learning: 0.573 with no history → 0.270 after 96 past actions (7 Dec)
+- [x] Plugged into bot v2 (Bayesian range updates + fold / re-raise predictions): **v2 beats v1 by ≈ +72 ± 34 bb per match** (7 Dec)
+- [ ] **Your part:** fill the 5 TODOs in `pokerdl/oppnet_model.py` until `pytest tests/test_oppnet_model.py` passes,
+      then retrain with your code and re-run the comparison (guide: `docs/v2-neural-opponent-model.md`)
+- [ ] One experiment from the guide (attention pooling, GRU, no history dropout...), logged in the results table
 
 ## Week 4: 22 Dec – 4 Jan · Strategy gaps
 - [ ] Preflop: model the future value of raising (initiative). v1 limps strong hands too often.
@@ -61,3 +64,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 30 Nov | v0 (equity MLP + rules) | 5 reference bots | +29.4 | 2.8 | 300 matches; Shark as hero in same seat ≈ +10. Equity net val MAE 0.0087 (river handled by direct MC) |
 | 6 Dec | v1 (EV + opponent model) | 5 reference bots | +65.7 | 9.9 | 300 matches |
 | 6 Dec | v1 vs v0, paired | opponent population | +113.3 bb **per match** | 42.3 | 300 matches on identical tables: v1 +282, v0 +169 bb per match |
+| 7 Dec | v2 vs v1, paired | opponent population | ≈ +72 bb **per match** | 34 | 400 matches (two batches: +29.8 ± 48.9, +114.5 ± 47.9); network-only variant −3.9 ± 48.6 |
