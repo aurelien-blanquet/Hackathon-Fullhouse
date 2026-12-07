@@ -18,14 +18,17 @@ Every decision:
                     RE-RAISES, and IMPLIED / REVERSE-IMPLIED ODDS.
   5. DECIDE         take the action with the highest EV.
 
-Self-contained (competition rule): numpy + eval7 only, weights in data/.
+Self-contained (competition rule): numpy (+ eval7 if installed, else a pure-Python evaluator), weights in data/.
 Design notes: docs/v1-design.md
 """
 import math
 import os
 import random
 
-import eval7
+try:
+    import eval7                      # fast C evaluator (FullHouse sandbox has it)
+except ImportError:                   # Chipzen allows numpy/scipy only -> pure-Python fallback
+    eval7 = None
 import numpy as np
 
 BOT_NAME = "poker-dl v2"
@@ -67,7 +70,94 @@ HIST = 96
 RANKS, SUITS = "23456789TJQKA", "shdc"
 CARDS = [r + s for r in RANKS for s in SUITS]              # index = rank*4 + suit
 IDX = {c: i for i, c in enumerate(CARDS)}
-E7 = [eval7.Card(c) for c in CARDS]
+
+
+# ── pure-Python 7-card evaluator (same ordering as eval7: higher is better) ──
+def _build_eval_tables():
+    straight = [-1] * 8192
+    top5 = [0] * 8192
+    pop = [0] * 8192
+    for m in range(8192):
+        pop[m] = bin(m).count("1")
+        for hi in range(12, 3, -1):                      # A-high down to 6-high
+            if (m >> (hi - 4)) & 0x1F == 0x1F:
+                straight[m] = hi
+                break
+        else:
+            if m & 0x100F == 0x100F:                      # wheel A-2-3-4-5
+                straight[m] = 3
+        v, k = 0, 0
+        for r in range(12, -1, -1):
+            if m >> r & 1 and k < 5:
+                v = v * 16 + r
+                k += 1
+        top5[m] = v << (4 * (5 - k))
+    return straight, top5, pop
+
+
+_STRAIGHT, _TOP5, _POP = _build_eval_tables()
+
+
+def _py_evaluate(cards):
+    """cards: card indices (rank*4 + suit), 5 to 7 of them. Returns an int, higher = better.
+    Category << 20 | kickers (one 4-bit nibble per rank)."""
+    rc = [0] * 13
+    sb = [0, 0, 0, 0]
+    for c in cards:
+        r = c >> 2
+        rc[r] += 1
+        sb[c & 3] |= 1 << r
+    mask = sb[0] | sb[1] | sb[2] | sb[3]
+    flush = 0
+    for m in sb:
+        if _POP[m] >= 5:
+            flush = m
+    if flush:
+        sf = _STRAIGHT[flush]
+        if sf >= 0:
+            return (8 << 20) | sf
+    quads, trips, pairs = [], [], []
+    for r in range(12, -1, -1):
+        n = rc[r]
+        if n == 4:
+            quads.append(r)
+        elif n == 3:
+            trips.append(r)
+        elif n == 2:
+            pairs.append(r)
+    if quads:
+        q = quads[0]
+        k = next(r for r in range(12, -1, -1) if rc[r] and r != q)
+        return (7 << 20) | (q << 4) | k
+    if trips and (len(trips) > 1 or pairs):
+        p = max(trips[1] if len(trips) > 1 else -1, pairs[0] if pairs else -1)
+        return (6 << 20) | (trips[0] << 4) | p
+    if flush:
+        return (5 << 20) | _TOP5[flush]
+    st = _STRAIGHT[mask]
+    if st >= 0:
+        return (4 << 20) | st
+    if trips:
+        t = trips[0]
+        ks = [r for r in range(12, -1, -1) if rc[r] and r != t][:2]
+        return (3 << 20) | (t << 8) | (ks[0] << 4) | ks[1]
+    if len(pairs) >= 2:
+        p1, p2 = pairs[0], pairs[1]
+        k = next(r for r in range(12, -1, -1) if rc[r] and r != p1 and r != p2)
+        return (2 << 20) | (p1 << 8) | (p2 << 4) | k
+    if pairs:
+        p = pairs[0]
+        ks = [r for r in range(12, -1, -1) if rc[r] and r != p][:3]
+        return (1 << 20) | (p << 12) | (ks[0] << 8) | (ks[1] << 4) | ks[2]
+    return _TOP5[mask]
+
+
+if eval7 is not None:
+    E7 = [eval7.Card(c) for c in CARDS]
+    _evaluate = eval7.evaluate
+else:
+    E7 = list(range(52))
+    _evaluate = _py_evaluate
 COMBOS = np.array([(i, j) for i in range(52) for j in range(i + 1, 52)], dtype=np.int64)   # (1326, 2)
 N_COMBOS = len(COMBOS)
 CARD_IN_COMBO = np.zeros((52, N_COMBOS), dtype=bool)
@@ -94,13 +184,13 @@ _STRENGTH_CACHE = {}
 def strength_all(board):
     """Strength of all 1326 hands on `board` (tuple of card indices), higher = better.
     Pre-river: equity vs one random hand from the equity net (includes drawing potential).
-    River: exact hand rank from eval7. Combos that collide with the board get -1."""
+    River: exact hand rank (eval7 or the pure-Python evaluator). Combos that collide with the board get -1."""
     key = tuple(board)
     if key in _STRENGTH_CACHE:
         return _STRENGTH_CACHE[key]
     if len(board) == 5:
         b = [E7[c] for c in board]
-        s = np.array([eval7.evaluate([E7[i], E7[j]] + b) for i, j in COMBOS], dtype=np.float64)
+        s = np.array([_evaluate([E7[i], E7[j]] + b) for i, j in COMBOS], dtype=np.float64)
     else:
         X = np.zeros((N_COMBOS, 113), dtype=np.float32)
         X[np.arange(N_COMBOS), COMBOS[:, 0]] = 1
@@ -578,7 +668,7 @@ def _learn_from_log(match_log, current_hand):
 # 4. EV ENGINE
 # ════════════════════════════════════════════════════════════════════════════
 def _rank(cards):
-    return eval7.evaluate([E7[c] for c in cards])
+    return _evaluate([E7[c] for c in cards])
 
 
 def simulate(hole, board, opps, n):
@@ -591,7 +681,10 @@ def simulate(hole, board, opps, n):
         w = o["weights"].copy()
         w[CARD_IN_COMBO[list(dead)].any(axis=0)] = 0.0
         tot = w.sum()
-        probs.append(w / tot if tot > 0 else None)
+        pr = w / tot if tot > 0 else None
+        if pr is not None and not np.all(np.isfinite(pr)):
+            pr = None                                  # degenerate range -> uniform fallback below
+        probs.append(pr)
     my_final = np.empty(n)
     opp_final = np.empty((n, m))
     kid = np.empty((n, m), dtype=np.int64)
@@ -882,6 +975,9 @@ def build_situation(state):
                     # Bayes: weight of each possible hand *= P(this action | hand, their style)
                     p = nn_action_probs(sit, equity_vs_random(list(street_board), hole), opp_z(seat_ids.get(s)))
                     weights[s] *= np.maximum(p[:, action_class(kind)], NN_MIN_LIKELIHOOD)
+                    top = weights[s].max()
+                    if top > 0:
+                        weights[s] /= top          # keep weights O(1): no underflow over long hands
                 else:
                     u_abs = absolute_percentiles(strength_all(street_board), hole)
                     update_range(weights[s], u_abs, key, kind, MODEL.freqs(seat_ids.get(s), key))
