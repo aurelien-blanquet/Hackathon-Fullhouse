@@ -37,8 +37,9 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 - [x] Network: DeepSets history encoder + action head → P(fold / passive / aggressive); val loss 0.326 vs 0.675 baseline;
       in-context learning: 0.573 with no history → 0.270 after 96 past actions (7 Dec)
 - [x] Plugged into bot v2 (Bayesian range updates + fold / re-raise predictions): **v2 beats v1 by ≈ +72 ± 34 bb per match** (7 Dec)
-- [ ] **Your part:** fill the 5 TODOs in `pokerdl/oppnet_model.py` until `pytest tests/test_oppnet_model.py` passes,
-      then retrain with your code and re-run the comparison (guide: `docs/v2-neural-opponent-model.md`)
+- [x] **Your part:** the 5 TODOs in `pokerdl/oppnet_model.py` (7 Dec). First try 5/7 checks; fixed: mean over
+      real actions (not padded length), numpy encoder used the head instead of φ, missing `np_head`.
+      Trains to val loss 0.3261 with your code (solution 0.3262)
 - [ ] One experiment from the guide (attention pooling, GRU, no history dropout...), logged in the results table
 
 ## Week 4: 22 Dec – 4 Jan · Strategy gaps
