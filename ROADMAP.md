@@ -42,6 +42,15 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
       Trains to val loss 0.3261 with your code (solution 0.3262)
 - [ ] One experiment from the guide (attention pooling, GRU, no history dropout...), logged in the results table
 
+## Week 2 bis: 8 Dec · A benchmark we can trust ✅
+- [x] Opponent pool with **14 real public FullHouse 2026 bots** (1st of ~500 in qualifiers, 4th in the final,
+      Deep CFR 12th/500+, ...) + our v1, fetched by `tools/fetch_opponents.py`; table kinds final / qualifier / mixed
+- [x] **Exactly reproducible** paired matches (v2 vs identical v2 = 0.0; it was +26.6 ± 47 of pure noise before)
+- [x] All-in luck adjustment (AIVAT-style, from the GTO Wizard Benchmark paper)
+- [x] **Finding: v2 loses to v1 on the strong field (−123 ± 70 bb/match)**: the neural opponent model is overfit
+      to our synthetic training bots. Details: `docs/benchmark.md`
+- [ ] Next: find why (NN fold predictions? range updates?) and retrain the opponent model on the real bots' actions
+
 ## Week 4: 22 Dec – 4 Jan · Strategy gaps
 - [ ] Preflop: model the future value of raising (initiative). v1 limps strong hands too often.
 - [ ] Two-street lookahead for big pots
@@ -66,3 +75,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 6 Dec | v1 (EV + opponent model) | 5 reference bots | +65.7 | 9.9 | 300 matches |
 | 6 Dec | v1 vs v0, paired | opponent population | +113.3 bb **per match** | 42.3 | 300 matches on identical tables: v1 +282, v0 +169 bb per match |
 | 7 Dec | v2 vs v1, paired | opponent population | ≈ +72 bb **per match** | 34 | 400 matches (two batches: +29.8 ± 48.9, +114.5 ± 47.9); network-only variant −3.9 ± 48.6 |
+| 8 Dec | v2 vs v1, paired | **real FullHouse bots** (mixed tables) | −122.9 bb **per match** | 70.1 | 100 matches; strong tables −133 ± 84; v2 overfit to synthetic population |
