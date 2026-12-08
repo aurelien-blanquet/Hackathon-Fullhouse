@@ -3,6 +3,7 @@ Generate the opponent-model dataset.
 
   python scripts/gen_opp_data.py --matches 600 --out data/opp_train.npz
   python scripts/gen_opp_data.py --matches 80  --out data/opp_val.npz --seed0 900000
+  python scripts/gen_opp_data.py --hu --matches 3000 --out data/opp_hu_train.npz      # Chipzen format
 """
 import argparse
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pokerdl.oppdata import gen_match, pack  # noqa: E402
+from pokerdl.oppdata import gen_match, gen_match_hu, pack  # noqa: E402
 
 
 def main():
@@ -22,10 +23,11 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed0", type=int, default=100000)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--hu", action="store_true", help="heads-up, rising blinds, to elimination (Chipzen)")
     a = ap.parse_args()
     t = time.time()
     with Pool(a.workers) as p:
-        results = p.map(gen_match, range(a.seed0, a.seed0 + a.matches), chunksize=4)
+        results = p.map(gen_match_hu if a.hu else gen_match, range(a.seed0, a.seed0 + a.matches), chunksize=4)
     d = pack(results)
     np.savez_compressed(a.out, **d)
     counts = np.bincount(d["action"], minlength=3) / len(d["action"])

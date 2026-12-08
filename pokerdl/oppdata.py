@@ -148,3 +148,58 @@ def pack(results):
             hist_hi[k] = first_of_hand[hands[k]]      # only earlier hands are history
         i = j
     return dict(sit=sits, E=Es, action=acts, group=groups, hand=hands, hist_lo=hist_lo, hist_hi=hist_hi)
+
+
+HU_LEVELS = [100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2000, 3000, 4000]   # big blind, +1 level / 15 hands
+
+
+def gen_match_hu(seed: int, max_hands: int = 400):
+    """Heads-up match with rising blinds, played to elimination (Chipzen format).
+    The Chipzen adapter rescales every hand so the big blind is 100 chips; we do the
+    same here, so rising blinds appear as shrinking stacks - exactly what the bot sees."""
+    rng = random.Random(seed)
+    v0 = str(ROOT / "bots" / "v0" / "bot.py")
+    specs = [random_bot_spec(rng, v0) for _ in range(2)]
+    bots = [make_param_bot(arg, seed * 7 + i) if kind == "param" else load_bot(arg)
+            for i, (kind, arg) in enumerate(specs)]
+    ids = [f"hu{seed}_b{i}" for i in range(2)]
+    chips = {b: float(STARTING_STACK) for b in ids}
+    records, match_log = [], []
+    for h in range(max_hands):
+        if min(chips.values()) <= 0:
+            break
+        x = 100.0 / HU_LEVELS[min(h // 15, len(HU_LEVELS) - 1)]       # real chips -> bb=100 chips
+        scaled = {b: max(1, int(round(chips[b] * x))) for b in ids}
+        d = h % 2
+        start = [scaled[b] for b in ids]
+        eng = PokerEngine(f"m_h{h:04d}", ids, d, dict(scaled), seed * 100003 + h)
+        state = eng.start_hand()
+        while state["type"] == "action_request":
+            seat = state["seat_to_act"]
+            sh = V2.Shadow(start, d)
+            for e in state["action_log"]:
+                if e["action"] in ("small_blind", "big_blind"):
+                    continue
+                sh.apply(e["seat"], e["action"], e.get("amount") or 0)
+            ctx = sh.context(seat)
+            board = [V2.IDX[c] for c in state["community_cards"]]
+            hole = [V2.IDX[c] for c in state["your_cards"]]
+            E = float(V2.equity_vs_random(board, hole)[V2.COMBO_ID[hole[0], hole[1]]])
+            sit = V2.situation_features(ctx["street"], ctx["owed"], ctx["pot"], ctx["raises"],
+                                        ctx["n_in"], V2.rel_position(seat, d, 2), sh.stack[seat])
+            state["match_action_log"] = match_log[-200:]
+            try:
+                act = bots[seat](state)
+            except Exception:
+                act = {"action": "fold"}
+            match_log.append({"hand_num": h, "seat": seat, "bot_id": ids[seat],
+                              "action": act.get("action"), "amount": act.get("amount")})
+            a2, m2 = sh.normalize(seat, act.get("action"), act.get("amount"))
+            kind = sh.apply(seat, a2, m2)
+            records.append((seat, h, sit, E, V2.action_class(kind)))
+            state = eng.apply_action(seat, act)
+        for b in ids:                                              # back to real chips
+            chips[b] += (state["final_stacks"][b] - scaled[b]) / x
+        if min(chips.values()) < 1:
+            break
+    return seed, records

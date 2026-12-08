@@ -51,6 +51,8 @@ NN_MIN_LIKELIHOOD = 0.02  # floor on P(action | hand) in range updates (robustne
 NN_ROBUST = True          # bets: worst EV over {neural model, v1's two hand-made models}
 OVERBET_CAP = 2.5        # never put in more than this x (pot + call) at once...
 SHORT_STACK_BB = 20      # ...unless the effective stack is this short (then shoving is normal)
+COMMIT_K = 0.0           # off: FullHouse test -12.7 +- 43.9 bb/match at 2.5 (fold prob x (1 - COMMIT_K * share committed))
+PUSH_FOLD_BB = 12        # preflop, at <= this many big blinds effective: raise = all-in only
 
 SB, BB = 50, 100
 RNG = random.Random(20270101)
@@ -190,7 +192,9 @@ def strength_all(board):
         return _STRENGTH_CACHE[key]
     if len(board) == 5:
         b = [E7[c] for c in board]
-        s = np.array([_evaluate([E7[i], E7[j]] + b) for i, j in COMBOS], dtype=np.float64)
+        used = set(board)          # hands sharing a card with the board are impossible: never evaluate them
+        s = np.array([-1.0 if i in used or j in used else _evaluate([E7[i], E7[j]] + b)
+                      for i, j in COMBOS], dtype=np.float64)
     else:
         X = np.zeros((N_COMBOS, 113), dtype=np.float32)
         X[np.arange(N_COMBOS), COMBOS[:, 0]] = 1
@@ -759,6 +763,7 @@ def evaluate_actions(st, sim):
     extra_passive = np.zeros(n)
     U = NPR.random((n, max(m, 1)))           # common random numbers for every candidate action
     st["U"] = U
+    st["V"] = NPR.random((n, max(m, 1)))     # ... and for "too committed to fold"
     nn_now = {}                              # network's P(action) for to-act opponents facing the current bet
     if OPPNET is not None:
         for i, o in enumerate(opps):
@@ -842,6 +847,8 @@ def evaluate_actions(st, sim):
         limit = my_bet + owed + OVERBET_CAP * (pot + owed)
         if cap - my_bet > SHORT_STACK_BB * BB:
             totals = [T for T in totals if T <= limit] or totals[:1]
+        if street == 0 and cap <= PUSH_FOLD_BB * BB:
+            totals = [int(cap)]          # short stack: all-in or nothing (no raise-then-fold)
         for T in totals:
             ev = _ev_raise(T, st, my_final, opp_final, upct, evr, io)
             evs[("all_in" if T >= cap_total else "raise", T)] = ev
@@ -899,6 +906,14 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
             fold_nn[:, i] = u < pr_nn[:, 0]
             rr_nn[:, i] = (u > 1 - pr_nn[:, 2]) & (o["stack"] > to_call)
 
+    # an opponent who already put a big share of their stack in rarely folds:
+    # keep each would-be fold only with probability (1 - COMMIT_K * committed)
+    keep_fold = np.ones((n, m), dtype=bool)
+    for i, o in enumerate(opps):
+        keep = max(0.0, 1.0 - COMMIT_K * o.get("committed", 0.0))
+        if keep < 1.0:
+            keep_fold[:, i] = st["V"][:, i] < keep
+
     mine = st["my_stack"] + my_bet
     covers = np.array([o["stack"] + o["bet"] >= mine for o in opps], dtype=bool)
     results = []
@@ -909,6 +924,7 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
     else:
         models = [(fold_nn, rr_nn)]
     for fold, rr in models:
+        fold = fold & keep_fold
         cont = ~fold
         all_fold = ~cont.any(axis=1)
         any_rr = rr.any(axis=1) & ~all_fold
@@ -996,7 +1012,9 @@ def build_situation(state):
         if s == me or p["is_folded"]:
             continue
         w = weights[s]
-        opps.append({"id": p["bot_id"], "seat": s, "weights": w, "u": u, "E": e_now,
+        start_stack = snap[0][s] if snap is not None and s < len(snap[0]) else p["stack"] + p["bet_this_street"]
+        committed = max(0.0, 1.0 - p["stack"] / max(1, start_stack))      # share of their stack already in
+        opps.append({"id": p["bot_id"], "seat": s, "weights": w, "u": u, "E": e_now, "committed": committed,
                      "stack": p["stack"], "bet": p["bet_this_street"], "allin": p["is_all_in"],
                      "to_act": s not in acted and not p["is_all_in"],
                      "rel": rel_position(s, dealer_seat, n),
