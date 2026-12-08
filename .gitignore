@@ -226,3 +226,4 @@ __marimo__/
 data/*.npz
 data/*.log
 !bot/data/*.npz
+external/
