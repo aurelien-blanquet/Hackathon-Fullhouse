@@ -49,6 +49,9 @@ SURVIVAL_BB_PER_HAND = 0.4  # value of staying in the match: our expected edge p
 MATCH_HANDS = 400
 NN_MIN_LIKELIHOOD = 0.02  # floor on P(action | hand) in range updates (robustness to surprises)
 NN_ROBUST = True          # bets: worst EV over {neural model, v1's two hand-made models}
+NN_RANGES = True          # use the network for Bayesian range updates (else v1's frequency ranges)
+NN_PASSIVE = True         # use it for "who continues behind us" on passive preflop lines
+NN_BETS = True            # use it for fold / re-raise predictions when we bet
 OVERBET_CAP = 2.5        # never put in more than this x (pot + call) at once...
 SHORT_STACK_BB = 20      # ...unless the effective stack is this short (then shoving is normal)
 COMMIT_K = 0.0           # off: FullHouse test -12.7 +- 43.9 bb/match at 2.5 (fold prob x (1 - COMMIT_K * share committed))
@@ -765,7 +768,7 @@ def evaluate_actions(st, sim):
     st["U"] = U
     st["V"] = NPR.random((n, max(m, 1)))     # ... and for "too committed to fold"
     nn_now = {}                              # network's P(action) for to-act opponents facing the current bet
-    if OPPNET is not None:
+    if OPPNET is not None and NN_PASSIVE:
         for i, o in enumerate(opps):
             if o["to_act"] and not o["allin"]:
                 owed_i = st["current_bet"] - o["bet"]
@@ -899,7 +902,7 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
         fold_b[:, i] = evr[:, i] < MODEL.call_mult(o["id"]) * pot_odds
         rr_band[:, i] = upct[:, i] >= 1 - pr
         call_add[i] = min(to_call, o["stack"])
-        if OPPNET is not None:
+        if OPPNET is not None and NN_BETS:
             sit = situation_features(street, to_call, pot + add, st["raises"] + 1, st["n_in"], o["rel"], o["stack"])
             pr_nn = nn_action_probs(sit, evr[:, i], o["z"])
             u = st["U"][:, i]
@@ -917,7 +920,7 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
     mine = st["my_stack"] + my_bet
     covers = np.array([o["stack"] + o["bet"] >= mine for o in opps], dtype=bool)
     results = []
-    if OPPNET is None:
+    if OPPNET is None or not NN_BETS:
         models = [(fold_a, rr_band & ~fold_a), (fold_b, rr_band & ~fold_b)]
     elif NN_ROBUST:
         models = [(fold_nn, rr_nn), (fold_a, rr_band & ~fold_a), (fold_b, rr_band & ~fold_b)]
@@ -987,7 +990,7 @@ def build_situation(state):
                                      rel_position(s, dealer, n), sh.stack[s])
             kind = sh.apply(s, e["action"], e.get("amount") or 0)
             if s != me and kind != "fold" and s in weights:
-                if OPPNET is not None:
+                if OPPNET is not None and NN_RANGES:
                     # Bayes: weight of each possible hand *= P(this action | hand, their style)
                     p = nn_action_probs(sit, equity_vs_random(list(street_board), hole), opp_z(seat_ids.get(s)))
                     weights[s] *= np.maximum(p[:, action_class(kind)], NN_MIN_LIKELIHOOD)

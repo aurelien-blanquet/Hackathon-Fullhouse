@@ -57,11 +57,35 @@ def random_bot_spec(rng: random.Random, v0_path: str):
     return ("file", v0_path)
 
 
-def gen_match(seed: int, n_hands: int = 400):
-    """Play one match; return a list of decision records (dicts)."""
+# Real bots (tools/fetch_opponents.py) for training data. Four are held out entirely and
+# only used for validation: they stand in for the unknown bots of the real competition.
+REAL_HELDOUT = ["gunslinger", "zealous", "advit_hydra", "tw_modeler"]
+REAL_P = 0.5                     # share of seats given to real bots in "real" matches
+
+
+def real_names(which):
+    from pokerdl.pool import ELITE, STRONG
+    allr = ELITE + STRONG + ["v2"]
+    return REAL_HELDOUT if which == "heldout" else [n for n in allr if n not in REAL_HELDOUT]
+
+
+def real_bot_spec(name):
+    from pokerdl.pool import OWN, bot_path
+    own = dict(OWN, v2=str(ROOT / "bots" / "v2" / "bot.py"))
+    return ("file", own.get(name) or bot_path(name))
+
+
+def gen_match(seed: int, n_hands: int = 400, real: str = "none"):
+    """Play one match; return a list of decision records (dicts).
+    real = none | train | heldout: give about half the seats to real bots of that split."""
     rng = random.Random(seed)
     v0 = str(ROOT / "bots" / "v0" / "bot.py")
     specs = [random_bot_spec(rng, v0) for _ in range(6)]
+    if real != "none":
+        names = real_names(real)
+        specs = [real_bot_spec(rng.choice(names)) if rng.random() < REAL_P else sp for sp in specs]
+    random.seed(seed)                                    # real bots draw from the global RNGs
+    np.random.seed(seed % 2**32)
     bots = []
     for i, (kind, arg) in enumerate(specs):
         bots.append(make_param_bot(arg, seed * 7 + i) if kind == "param" else load_bot(arg))
@@ -129,6 +153,9 @@ def pack(results):
     sits = np.array(sits, dtype=np.float32)
     Es = np.array(Es, dtype=np.float32)
     acts = np.array(acts, dtype=np.int64)
+    # a few real bots fold when checking is free: that is a passive give-up, and the
+    # network cannot predict "fold" when nothing is owed (it masks that option)
+    acts[(acts == 0) & (sits[:, 4] <= 0.5)] = 1
     groups = np.array(groups, dtype=np.int64)
     hands = np.array(hands, dtype=np.int64)
     n = len(acts)

@@ -79,7 +79,7 @@ def main():
     ap.add_argument("--hands", type=int, default=400)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--seed0", type=int, default=50_000)
-    ap.add_argument("--pool", default="mixed", choices=["mixed", "final", "qualifier", "population"],
+    ap.add_argument("--pool", default="mixed", choices=["mixed", "final", "qualifier", "population", "heldout"],
                     help="final = 5 strong public bots; qualifier = 2 strong + 3 synthetic; mixed = alternate")
     ap.add_argument("--out", help="save per-match results (JSON) here")
     x = ap.parse_args()

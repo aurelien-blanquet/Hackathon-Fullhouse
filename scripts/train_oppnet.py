@@ -33,7 +33,12 @@ class Data:
     """Holds one dataset; builds batches of (situation, E, history events, mask, action)."""
 
     def __init__(self, path, impl):
-        d = np.load(path)
+        if isinstance(path, (list, tuple)):          # several files: concatenate (history indices shifted)
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from merge_opp_data import merge
+            d = merge(path) if len(path) > 1 else np.load(path[0])
+        else:
+            d = np.load(path)
         self.sit = torch.from_numpy(d["sit"])
         self.E = torch.from_numpy(d["E"])
         self.y = torch.from_numpy(d["action"])
@@ -129,12 +134,14 @@ def evaluate(model, impl, data, rows, max_hist=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--impl", default="mine", choices=["mine", "solution"])
-    ap.add_argument("--train", default=str(ROOT / "data" / "opp_train.npz"))
+    ap.add_argument("--train", nargs="+", default=[str(ROOT / "data" / "opp_train.npz")],
+                    help="one or more datasets, concatenated")
     ap.add_argument("--val", default=str(ROOT / "data" / "opp_val.npz"))
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--bs", type=int, default=2048, help="rows per batch (whole opponent histories)")
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--out", default=str(ROOT / "bots" / "v2" / "data" / "oppnet.npz"))
+    ap.add_argument("--extra-val", nargs="*", default=[], help="name=path.npz, scored after training")
     a = ap.parse_args()
 
     impl = load_impl(a.impl)
@@ -189,6 +196,14 @@ def main():
 
     w = impl.export_numpy(model)
     np.savez(a.out, **w)
+    if a.extra_val:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from eval_oppnet import loss as np_loss
+        print("\nexported model on other datasets (all rows / k=0 / k=96):")
+        for item in a.extra_val:
+            name, path = item.split("=", 1)
+            print(f"  {name:12s} {np_loss(w, path):.4f}  {np_loss(w, path, max_hist=0, long_only=True):.3f}"
+                  f"  {np_loss(w, path, long_only=True):.3f}")
     # parity check numpy vs torch on a few rows
     sit, E, ev, mask, y = va.batch(np.arange(64))
     with torch.no_grad():

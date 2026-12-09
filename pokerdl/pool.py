@@ -6,6 +6,8 @@ Table kinds (5 opponents each):
   final       5 strong opponents (2/3 elite entries, 1/3 strong practice bots) ~ the live final
   qualifier   2 strong + 3 from the synthetic population ~ open qualifiers (soft field)
   population  the old benchmark: 5 from pokerdl/population.py
+  heldout     the 4 real bots never used to train the opponent network + 1 population bot
+              (out-of-sample check: the other real bots are in the network's training data)
 """
 from __future__ import annotations
 
@@ -51,6 +53,9 @@ def sample_table(rng: random.Random, kind: str):
     if kind == "qualifier":
         weak = sample_opponents(rng, 3, V0)
         return _strong(rng, 2, 3) + weak
+    if kind == "heldout":
+        from pokerdl.oppdata import REAL_HELDOUT
+        return [_spec(n, j) for j, n in enumerate(REAL_HELDOUT)] + sample_opponents(rng, 1, V0)
     if kind == "population":
         return sample_opponents(rng, 5, V0)
     raise ValueError(kind)
