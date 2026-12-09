@@ -62,5 +62,17 @@ authors ship modules with the same names (`bot/`, `bot.py`, `src/`).
 | 2026-12-08 | v2 + push/fold ≤12bb vs v2 + commitment | mixed, 100 | +0.1 ± 0.2 (almost never triggers) |
 | 2026-12-08 | **v2 vs v1** | mixed, 100 | **−122.9 ± 70.1** (strong tables −133 ± 84, qualifier −113 ± 113) |
 
-v2 beat v1 on the old synthetic population but loses to it against real entries: the
-neural opponent model looks overfit to the synthetic bots it was trained on.
+| 2026-12-09 | v2 without NN range updates vs v2 | mixed, 80 | **+82.6 ± 70.0** (range updates were the damage) |
+| 2026-12-09 | v2 without NN preflop "who continues" vs v2 | mixed, 80 | −7.3 ± 68.2 |
+| 2026-12-09 | v2 without NN fold / re-raise predictions vs v2 | mixed, 80 | −29.7 ± 67.5 |
+| 2026-12-09 | **v2 + network retrained on real bots vs v1** | mixed, 80 | **+19.1 ± 79.6** (was −122.9) |
+| 2026-12-09 | same | heldout, 60 | −31.2 ± 100.5 |
+| 2026-12-09 | new v2 without NN range updates vs new v2 | mixed, 80 | −18.1 ± 88.3 (no longer harmful) |
+
+v2 beat v1 on the old synthetic population but lost to it against real entries: the
+opponent network, trained only on synthetic bots, scored a loss of 0.607 on real bots'
+actions (0.330 on synthetic ones), so its Bayesian range updates were confidently wrong.
+Retrained on population + real-bot data (`gen_opp_data.py --real train`), it scores 0.423
+on real bots and 0.430 on 4 bots it never saw (`scripts/eval_oppnet.py`), and v2 is back
+level with v1. Note that the mixed pool contains the bots the network trained on: the
+`heldout` pool is the out-of-sample check.

@@ -49,7 +49,11 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 - [x] All-in luck adjustment (AIVAT-style, from the GTO Wizard Benchmark paper)
 - [x] **Finding: v2 loses to v1 on the strong field (−123 ± 70 bb/match)**: the neural opponent model is overfit
       to our synthetic training bots. Details: `docs/benchmark.md`
-- [ ] Next: find why (NN fold predictions? range updates?) and retrain the opponent model on the real bots' actions
+- [x] Why (9 Dec): ablations show the **network's range updates** did the damage (+82.6 ± 70 bb/match without them);
+      the network scored 0.607 on real bots' actions vs 0.330 on synthetic ones
+- [x] Retrained on synthetic + real-bot data, 4 bots held out: real 0.607 → 0.423, unseen bots 0.617 → 0.430,
+      synthetic unchanged (0.331). **v2 vs v1: −123 → +19 ± 80 bb/match**; held-out tables −31 ± 100
+- [ ] Next: make v2 clearly beat v1 (more benchmark matches to separate them; v1's opponent model + the network's)
 
 ## Week 4: 22 Dec – 4 Jan · Strategy gaps
 - [ ] Preflop: model the future value of raising (initiative). v1 limps strong hands too often.
@@ -76,3 +80,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 6 Dec | v1 vs v0, paired | opponent population | +113.3 bb **per match** | 42.3 | 300 matches on identical tables: v1 +282, v0 +169 bb per match |
 | 7 Dec | v2 vs v1, paired | opponent population | ≈ +72 bb **per match** | 34 | 400 matches (two batches: +29.8 ± 48.9, +114.5 ± 47.9); network-only variant −3.9 ± 48.6 |
 | 8 Dec | v2 vs v1, paired | **real FullHouse bots** (mixed tables) | −122.9 bb **per match** | 70.1 | 100 matches; strong tables −133 ± 84; v2 overfit to synthetic population |
+| 9 Dec | v2 (network retrained on real bots) vs v1, paired | real FullHouse bots (mixed tables) | +19.1 bb **per match** | 79.6 | 80 matches; held-out bots only: −31.2 ± 100.5; old v2 network: −122.9 |
