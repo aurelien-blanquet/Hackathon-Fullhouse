@@ -68,6 +68,8 @@ authors ship modules with the same names (`bot/`, `bot.py`, `src/`).
 | 2026-12-09 | **v2 + network retrained on real bots vs v1** | mixed, 80 | **+19.1 ± 79.6** (was −122.9) |
 | 2026-12-09 | same | heldout, 60 | −31.2 ± 100.5 |
 | 2026-12-09 | new v2 without NN range updates vs new v2 | mixed, 80 | −18.1 ± 88.3 (no longer harmful) |
+| 2026-12-09 | v2 + trust, network blind to 2 authors, vs v1 | unseen, 80 | +11.8 ± 75.9 |
+| 2026-12-09 | same, trust on vs off | unseen, 80 | −15.1 ± 71.5 |
 
 v2 beat v1 on the old synthetic population but lost to it against real entries: the
 opponent network, trained only on synthetic bots, scored a loss of 0.607 on real bots'
@@ -76,3 +78,37 @@ Retrained on population + real-bot data (`gen_opp_data.py --real train`), it sco
 on real bots and 0.430 on 4 bots it never saw (`scripts/eval_oppnet.py`), and v2 is back
 level with v1. Note that the mixed pool contains the bots the network trained on: the
 `heldout` pool is the out-of-sample check.
+
+### Generalization to unknown bots (9 Dec)
+
+72 public bots from 6 authors (`tools/fetch_opponents.py`), labeled per decision
+(`gen_opp_data.py --real all`). Bots by the same author share code, so "unseen" = a whole
+author held out.
+
+Leave-one-author-out (`scripts/loao.py`, loss on that author's bots in separate matches):
+
+| author held out | trained with author | author never seen | gap |
+|---|---|---|---|
+| londrwus (14 bots) | 0.473 | 0.485 | +0.012 |
+| zealous (1) | 0.433 | 0.447 | +0.014 |
+| gonfdcg (7) | 0.461 | 0.495 | +0.034 |
+| tumbleweed (35) | 0.315 | 0.351 | +0.036 |
+| advit (12) | 0.471 | 0.515 | +0.045 |
+| txnujk (3) | 0.489 | 0.547 | +0.058 |
+| ours (v1, v2) | 0.517 | 0.591 | +0.075 |
+| **mean** | | | **+0.039** |
+
+The old network (synthetic bots only) scored 0.604 on londrwus + gonfdcg bots; one trained
+on the other 4 authors scores 0.484: **diversity of training bots is what generalizes**.
+
+Chips on tables made only of the 21 londrwus + gonfdcg bots (`--pool unseen`), with a network
+that never saw either author:
+
+| A vs B | difference (bb/match, 80 matches) |
+|---|---|
+| v2 (trust) vs v1 | +11.8 ± 75.9 (v2 +260, v1 +249 bb/match vs these unknown bots) |
+| v2 trust on vs off | −15.1 ± 71.5 |
+
+Both bots win big against unknown strong bots; v2 and v1 are level, and per-opponent trust
+has no measurable effect (kept on as a safeguard). Effects of this size are below what
+80 matches can resolve (±75 bb/match): more matches = more CPU.

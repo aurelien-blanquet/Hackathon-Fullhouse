@@ -53,7 +53,13 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
       the network scored 0.607 on real bots' actions vs 0.330 on synthetic ones
 - [x] Retrained on synthetic + real-bot data, 4 bots held out: real 0.607 → 0.423, unseen bots 0.617 → 0.430,
       synthetic unchanged (0.331). **v2 vs v1: −123 → +19 ± 80 bb/match**; held-out tables −31 ± 100
-- [ ] Next: make v2 clearly beat v1 (more benchmark matches to separate them; v1's opponent model + the network's)
+- [x] **Unknown bots (9 Dec):** 72 public bots / 6 authors, leave-one-author-out: a never-seen author costs
+      only +0.039 loss (≈10%); old synthetic-only network 0.604 → 0.484 on unseen authors' bots.
+      On tables of 21 unseen bots, v2 +260 and v1 +249 bb/match (difference +12 ± 76). Per-opponent trust
+      (network vs frequency model, Bayesian weight) added: no measurable effect (−15 ± 72), kept as a safeguard.
+      v2 network now trained on everything (synthetic 0.326, 72-bot field 0.393)
+- [ ] Next: benchmark throughput is now the limit (±75 bb/match at 80 matches); run long benchmarks on a
+      multi-core machine to separate v2 from v1, then go after strategy gaps (Week 4)
 
 ## Week 4: 22 Dec – 4 Jan · Strategy gaps
 - [ ] Preflop: model the future value of raising (initiative). v1 limps strong hands too often.
@@ -81,3 +87,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 7 Dec | v2 vs v1, paired | opponent population | ≈ +72 bb **per match** | 34 | 400 matches (two batches: +29.8 ± 48.9, +114.5 ± 47.9); network-only variant −3.9 ± 48.6 |
 | 8 Dec | v2 vs v1, paired | **real FullHouse bots** (mixed tables) | −122.9 bb **per match** | 70.1 | 100 matches; strong tables −133 ± 84; v2 overfit to synthetic population |
 | 9 Dec | v2 (network retrained on real bots) vs v1, paired | real FullHouse bots (mixed tables) | +19.1 bb **per match** | 79.6 | 80 matches; held-out bots only: −31.2 ± 100.5; old v2 network: −122.9 |
+| 9 Dec | v2 (trust, network blind to these authors) vs v1, paired | **21 never-seen bots** (2 authors) | +11.8 bb **per match** | 75.9 | 80 matches; v2 +260, v1 +249 bb/match; trust on vs off −15.1 ± 71.5 |
