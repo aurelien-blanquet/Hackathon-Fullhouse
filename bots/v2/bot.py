@@ -981,7 +981,9 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
         p_bust = 0.0
         if T >= mine:
             p_bust = float(np.mean(covered & lose & ~all_fold))
-        elif any_rr.any() and ev_rr > -add:
+        elif any_rr.any() and ev_rr > -add and min(3 * T, mine) >= mine:
+            # we call a re-raise only to bust if that re-raise puts us all-in
+            # (bug fixed 9 Dec: charged on every re-raise, so premium hands limped)
             p_bust = float(np.mean(any_rr & covered & lose))
         results.append((float(out.mean()) - p_bust * st["future_value"], float(all_fold.mean())))
     ev, p_fold = min(results)
