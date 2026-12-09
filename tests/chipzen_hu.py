@@ -27,6 +27,7 @@ LEVELS = [(50, 100), (75, 150), (100, 200), (150, 300), (200, 400), (300, 600), 
 HANDS_PER_LEVEL = 15
 MAX_HANDS = 400
 BOT_DIR = None
+POOL = "population"
 _ADAPTER = None
 
 
@@ -39,6 +40,8 @@ def load_adapter(bot_dir):
     try:
         importlib.import_module("pokercore")
         adapter = importlib.import_module("bot")
+        sys.modules.pop("bot", None)          # free the name: opponents ship their own `bot` package
+        sys.path.remove(str(bot_dir))
     finally:
         if saved is not None:
             sys.modules["eval7"] = saved
@@ -64,7 +67,13 @@ def play(k):
         _ADAPTER = load_adapter(BOT_DIR)
     seed = 300_000 + k
     rng = random.Random(seed)
-    spec = sample_opponents(rng, 1, str(ROOT / "bots" / "v0" / "bot.py"))[0]
+    if POOL == "strong":                                  # real FullHouse 2026 entries + practice bots
+        from pokerdl.pool import ELITE, STRONG, _spec
+        spec = _spec(rng.choice(ELITE + ELITE + STRONG), 0)
+    else:
+        spec = sample_opponents(rng, 1, str(ROOT / "bots" / "v0" / "bot.py"))[0]
+    random.seed(seed); __import__("numpy").random.seed(seed % 2**32)
+    __import__("eval7.xorshift_rand").xorshift_rand.seed(seed)
     opp_fn = instantiate(spec, seed * 31)
     hero_seat = rng.randrange(2)
     ids = ["HERO", spec[0]] if hero_seat == 0 else [spec[0], "HERO"]
@@ -124,14 +133,14 @@ def play(k):
     return {"k": k, "won": int(won), "hands": h + 1, "opp": spec[0].rsplit("_", 1)[0], "hero_chips": stacks["HERO"]}
 
 
-def init(bot_dir):
-    global BOT_DIR
-    BOT_DIR = bot_dir
+def init(bot_dir, pool):
+    global BOT_DIR, POOL
+    BOT_DIR, POOL = bot_dir, pool
 
 
-def run(bot_dir, matches, workers, out):
+def run(bot_dir, matches, workers, out, pool="population"):
     t = time.time()
-    with Pool(workers, initializer=init, initargs=(str(Path(bot_dir).resolve()),)) as p:
+    with Pool(workers, initializer=init, initargs=(str(Path(bot_dir).resolve()), pool)) as p:
         res = p.map(play, range(matches), chunksize=4)
     json.dump(res, open(out, "w"))
     w = sum(r["won"] for r in res) / len(res)
@@ -164,8 +173,9 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--out", default="/tmp/chipzen_hu.json")
     ap.add_argument("--compare", nargs=2)
+    ap.add_argument("--pool", default="population", choices=["population", "strong"])
     a = ap.parse_args()
     if a.compare:
         compare(*a.compare)
     else:
-        run(a.bot_dir, a.matches, a.workers, a.out)
+        run(a.bot_dir, a.matches, a.workers, a.out, a.pool)
