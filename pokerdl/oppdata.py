@@ -69,6 +69,18 @@ def real_names(which):
     return REAL_HELDOUT if which == "heldout" else [n for n in allr if n not in REAL_HELDOUT]
 
 
+def all_real():
+    """Every real bot (72 public + v1 + v2) with its author and a sampling weight
+    1/sqrt(author size), so one prolific author does not dominate the data."""
+    import sys as _s
+    _s.path.insert(0, str(ROOT / "tools"))
+    from fetch_opponents import AUTHOR
+    auth = dict(AUTHOR, v1="ours", v2="ours")
+    size = {a: sum(1 for x in auth.values() if x == a) for a in set(auth.values())}
+    names = sorted(auth)
+    return names, [auth[n] for n in names], [size[auth[n]] ** -0.5 for n in names]
+
+
 def real_bot_spec(name):
     from pokerdl.pool import OWN, bot_path
     own = dict(OWN, v2=str(ROOT / "bots" / "v2" / "bot.py"))
@@ -81,9 +93,19 @@ def gen_match(seed: int, n_hands: int = 400, real: str = "none"):
     rng = random.Random(seed)
     v0 = str(ROOT / "bots" / "v0" / "bot.py")
     specs = [random_bot_spec(rng, v0) for _ in range(6)]
-    if real != "none":
+    labels = [("pop_param" if sp[0] == "param" else "pop_" + Path(sp[1]).parent.name) for sp in specs]
+    if real == "all":                                    # 70% real seats, any author, names recorded
+        names, _, w = all_real()
+        for j in range(6):
+            if rng.random() < 0.7:
+                labels[j] = rng.choices(names, weights=w)[0]
+                specs[j] = real_bot_spec(labels[j])
+    elif real != "none":
         names = real_names(real)
-        specs = [real_bot_spec(rng.choice(names)) if rng.random() < REAL_P else sp for sp in specs]
+        for j in range(6):
+            if rng.random() < REAL_P:
+                labels[j] = rng.choice(names)
+                specs[j] = real_bot_spec(labels[j])
     random.seed(seed)                                    # real bots draw from the global RNGs
     np.random.seed(seed % 2**32)
     bots = []
@@ -131,7 +153,7 @@ def gen_match(seed: int, n_hands: int = 400, real: str = "none"):
             state = eng.apply_action(seat, act)
         stacks.update(state["final_stacks"])
         dealer += 1
-    return seed, records
+    return seed, records, labels
 
 
 def pack(results):
@@ -139,9 +161,13 @@ def pack(results):
     hist_lo/hist_hi = the slice of rows that form each row's history (same bot,
     same match, EARLIER hands only)."""
     sits, Es, acts, groups, hands = [], [], [], [], []
+    bot_of_group = []                                  # which bot each (match, seat) group is
     g = 0
-    for seed, recs in results:
+    for res in results:
+        seed, recs = res[0], res[1]
+        labels = res[2] if len(res) > 2 else ["?"] * 6
         for b in range(6):
+            bot_of_group.append(labels[b] if b < len(labels) else "?")
             mine = [r for r in recs if r[0] == b]
             for _, h, sit, E, a in mine:
                 sits.append(sit)
@@ -174,7 +200,8 @@ def pack(results):
             hist_lo[k] = i
             hist_hi[k] = first_of_hand[hands[k]]      # only earlier hands are history
         i = j
-    return dict(sit=sits, E=Es, action=acts, group=groups, hand=hands, hist_lo=hist_lo, hist_hi=hist_hi)
+    return dict(sit=sits, E=Es, action=acts, group=groups, hand=hands, hist_lo=hist_lo, hist_hi=hist_hi,
+                bot_of_group=np.array(bot_of_group, dtype="<U40"))
 
 
 HU_LEVELS = [100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2000, 3000, 4000]   # big blind, +1 level / 15 hands

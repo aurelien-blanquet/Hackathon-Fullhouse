@@ -30,3 +30,21 @@ def test_luck_correction_sums_to_zero():
     r = run_match(bots, 120, seed=5, luck_adjust=True)
     assert any(abs(v) > 0 for v in r["luck"].values())          # all-ins happened
     assert abs(sum(r["luck"].values())) < 1e-6
+
+
+def test_subset_keeps_histories_intact():
+    import numpy as np
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from merge_opp_data import subset
+    d = dict(np.load(ROOT / "data" / "opp_val.npz")) if (ROOT / "data" / "opp_val.npz").exists() else None
+    if d is None:
+        pytest.skip("no dataset")
+    ng = d["group"].max() + 1
+    keep = np.random.default_rng(0).random(ng) < 0.3
+    s = subset(d, keep)
+    old_rows = np.nonzero(keep[d["group"]])[0]
+    for j in np.random.default_rng(1).choice(len(old_rows), 200, replace=False):
+        i = old_rows[j]
+        a = d["action"][d["hist_lo"][i]:d["hist_hi"][i]]
+        b = s["action"][s["hist_lo"][j]:s["hist_hi"][j]]
+        assert np.array_equal(a, b) and s["action"][j] == d["action"][i]

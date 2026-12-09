@@ -46,6 +46,8 @@ def reset_core():
     core.PROCESSED.clear()
     core.OPP_EVENTS.clear()
     core._Z_CACHE.clear()
+    if hasattr(core, "TRUST"):
+        core.TRUST.clear()
     core.MY_ID = None
 
 

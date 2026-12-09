@@ -47,6 +47,40 @@ BOTS = {
     "tw_modeler": ("tumbleweed", "dir", "field/elite/opponent_modeler", "elite field bot"),
 }
 
+# Wider field (9 Dec): every other usable bot in those repos (practice opponents their
+# authors built), for training-data diversity and leave-one-author-out tests.
+# Left out: tumbleweed's deliberately broken bots, and advit's cfr_kmeans_router (pickle).
+_FIELD = {
+    "tumbleweed": ["bots/tumbleweed_q1", "field/elite/multistreet_planner"]
+                  + [f"field/mid/{b}" for b in ("chart_aggressive", "chart_loose", "chart_passive", "chart_standard",
+                                               "chart_tight", "llm_boilerplate_a", "llm_boilerplate_b",
+                                               "llm_boilerplate_c", "pot_odds_loose", "pot_odds_tight")]
+                  + [f"field/overfolders/of{i}" for i in range(1, 6)]
+                  + [f"field/strong/{b}" for b in ("abstraction_tight", "mc_balanced", "mc_big_sizing", "mc_loose_lag",
+                                                  "mc_small_ball", "mc_tight_tag", "solver_mixed", "solver_mixed_b")]
+                  + [f"field/weak/{b}" for b in ("calling_station", "minraise_bot", "naive_aggressor", "random_action",
+                                                "ultra_nit")],
+    "advit": ["bots/competitors/cfr_lite", "bots/competitors/equity_balanced", "bots/competitors/equity_table",
+              "bots/extra/cfr_opp_profiler", "bots/extra/cfr_variance_guard", "bots/extra/mc_equity", "bots/strong"],
+    "gonfdcg": ["baselines/qualifier_top_proxy/final_mc", "baselines/qualifier_top_proxy/top_lag_reg",
+                "baselines/qualifier_top_proxy/top_tag_reg", "baselines/simplebot", "bots/epsilonmc_v3",
+                "bots/rangemc_v3"],
+    "londrwus": [f"eval/opponents/{b}" for b in ("balanced_reg", "gto", "honest", "lag", "lag_3bettor", "maniac", "nit",
+                                                 "polarized_barreler", "station", "sticky_calldown", "tag",
+                                                 "trappy_passive", "value_tag")],
+    "txnujk": ["bots/cfrbot", "bots/mybot"],
+}
+_PREFIX = {"tumbleweed": "tw", "advit": "advit", "gonfdcg": "gonfdcg", "londrwus": "londrwus", "txnujk": "txnujk"}
+FIELD = []
+for _key, _paths in _FIELD.items():
+    for _p in _paths:
+        _n = f"{_PREFIX[_key]}_{_p.rstrip('/').split('/')[-1]}"
+        BOTS[_n] = (_key, "dir", _p, "practice / field bot")
+        FIELD.append(_n)
+
+# author of every bot (bots by the same author share code: hold out whole authors)
+AUTHOR = {n: spec[0] for n, spec in BOTS.items()}
+
 # Benchmark-only patches (old text, new text). The paired comparison needs every
 # opponent to replay identically in the A run and the B run:
 #  - advit_cfr28 creates an unseeded RNG -> seed it from the global `random` (seeded by the benchmark)
@@ -57,6 +91,9 @@ PATCHES = {
                     ("analysis, time.time() + 1.5, active_opps", "analysis, None, active_opps")],
     "advit_hydra": [("deadline = t0 + 0.9", "deadline = t0 + 1e9")],
 }
+for _n in ("advit_equity_balanced", "advit_equity_table", "advit_mc_equity"):    # same code family as cfr28
+    PATCHES[_n] = [("    rng = random.Random()\n", "    rng = random.Random(random.getrandbits(32))\n"),
+                   ("deadline = start + 1.5", "deadline = start + 1e9")]
 
 PACKAGE_SHIM = '''"""Shim: the real bot is the `bot` package beside this file (fetched by tools/fetch_opponents.py)."""
 import os

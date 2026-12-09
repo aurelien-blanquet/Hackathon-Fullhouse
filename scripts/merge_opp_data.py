@@ -19,9 +19,28 @@ def merge(paths):
         out["group"].append(d["group"] + groups)
         out["hist_lo"].append(d["hist_lo"] + rows)
         out["hist_hi"].append(d["hist_hi"] + rows)
+        ng = int(d["group"].max()) + 1
+        names = d["bot_of_group"] if "bot_of_group" in d.files else np.full(ng, "?", dtype="<U40")
+        out.setdefault("bot_of_group", []).append(names.astype("<U40"))
         rows += len(d["action"])
-        groups += int(d["group"].max()) + 1
+        groups += ng
     return {k: np.concatenate(v) for k, v in out.items()}
+
+
+def subset(d, keep_group):
+    """Keep only whole groups (keep_group: bool per group id); re-index rows and histories."""
+    keep = keep_group[d["group"]]
+    idx = np.nonzero(keep)[0]
+    new_row = np.cumsum(keep) - 1                       # old row -> new row index (for kept rows)
+    out = {k: d[k][idx] for k in ("sit", "E", "action", "hand")}
+    out["hist_lo"] = new_row[d["hist_lo"][idx]]
+    # hist_hi = first row of the current hand in the same group: that row is kept too
+    out["hist_hi"] = new_row[d["hist_hi"][idx]]
+    gid = np.unique(d["group"][idx], return_inverse=True)[1]
+    out["group"] = gid
+    if "bot_of_group" in d:
+        out["bot_of_group"] = np.asarray(d["bot_of_group"])[np.nonzero(keep_group)[0]]
+    return out
 
 
 if __name__ == "__main__":

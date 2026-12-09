@@ -27,8 +27,9 @@ def main():
     ap.add_argument("--seed0", type=int, default=100000)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--hu", action="store_true", help="heads-up, rising blinds, to elimination (Chipzen)")
-    ap.add_argument("--real", default="none", choices=["none", "train", "heldout"],
-                    help="give ~half the seats to real public bots (train split, or the 4 held-out bots)")
+    ap.add_argument("--real", default="none", choices=["none", "train", "heldout", "all"],
+                    help="real public bots at the table: train/heldout = ~half the seats from those splits; "
+                         "all = 70%% of seats from all 72 bots + v1/v2 (bot names recorded per group)")
     a = ap.parse_args()
     t = time.time()
     with Pool(a.workers) as p:

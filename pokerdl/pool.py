@@ -8,6 +8,8 @@ Table kinds (5 opponents each):
   population  the old benchmark: 5 from pokerdl/population.py
   heldout     the 4 real bots never used to train the opponent network + 1 population bot
               (out-of-sample check: the other real bots are in the network's training data)
+  unseen      5 bots by the UNSEEN_AUTHORS (21 bots), whose bots are all excluded when training the
+              "unseen-authors" network: tables of opponents whose author we never trained on
 """
 from __future__ import annotations
 
@@ -26,6 +28,14 @@ STRONG = ["advit_bayes", "advit_hydra", "advit_cfr28", "advit_solver", "tw_adapt
           "v1"]
 V0 = str(ROOT / "bots" / "v0" / "bot.py")
 OWN = {"v1": str(ROOT / "bots" / "v1" / "bot.py")}
+
+
+UNSEEN_AUTHORS = ["londrwus", "gonfdcg"]
+
+
+def unseen_bots():
+    from fetch_opponents import AUTHOR
+    return sorted(n for n, a in AUTHOR.items() if a in UNSEEN_AUTHORS)
 
 
 def available():
@@ -53,6 +63,8 @@ def sample_table(rng: random.Random, kind: str):
     if kind == "qualifier":
         weak = sample_opponents(rng, 3, V0)
         return _strong(rng, 2, 3) + weak
+    if kind == "unseen":
+        return [_spec(n, j) for j, n in enumerate(rng.sample(unseen_bots(), 5))]
     if kind == "heldout":
         from pokerdl.oppdata import REAL_HELDOUT
         return [_spec(n, j) for j, n in enumerate(REAL_HELDOUT)] + sample_opponents(rng, 1, V0)

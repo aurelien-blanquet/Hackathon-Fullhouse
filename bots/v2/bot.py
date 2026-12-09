@@ -52,6 +52,8 @@ NN_ROBUST = True          # bets: worst EV over {neural model, v1's two hand-mad
 NN_RANGES = True          # use the network for Bayesian range updates (else v1's frequency ranges)
 NN_PASSIVE = True         # use it for "who continues behind us" on passive preflop lines
 NN_BETS = True            # use it for fold / re-raise predictions when we bet
+NN_TRUST = True           # per opponent, weight the network by how well it has predicted THAT bot so far
+TRUST_CAP = 8.0           # cap on the log-likelihood ratio, so trust can still move late in the match
 OVERBET_CAP = 2.5        # never put in more than this x (pot + call) at once...
 SHORT_STACK_BB = 20      # ...unless the effective stack is this short (then shoving is normal)
 COMMIT_K = 0.0           # off: FullHouse test -12.7 +- 43.9 bb/match at 2.5 (fold prob x (1 - COMMIT_K * share committed))
@@ -588,6 +590,19 @@ def absolute_percentiles(strength, hole):
 def update_range(weights, u, key, kind, freqs):
     """Bayesian reweighting: P(action | hand) = (1-eps)*[hand in the action's strength band] + eps*freq.
     `u` = absolute strength percentile of every combo (see absolute_percentiles)."""
+    weights *= range_likelihood(u, key, kind, freqs)
+    return weights
+
+
+def freq_prob(key, kind, freqs):
+    """Frequency model's probability of this action (not knowing the hand)."""
+    if key[0] in ("open", "pfopt"):
+        return freqs[1] if kind == "aggr" else freqs[0]
+    return {"fold": freqs[0], "call": freqs[1], "check": freqs[1], "aggr": freqs[2]}[kind]
+
+
+def range_likelihood(u, key, kind, freqs):
+    """v1's P(action | hand) for every combo (strength-band model)."""
     if key[0] in ("open", "pfopt"):
         p_bet = freqs[1]
         lo, hi = (1 - p_bet, 1.0) if kind == "aggr" else (0.0, 1 - p_bet)
@@ -599,15 +614,21 @@ def update_range(weights, u, key, kind, freqs):
         lo, hi = bands[kind]
         f = {"fold": p_fold, "call": p_call, "check": p_call, "aggr": p_raise}[kind]
     band = (_sig(u - lo) if lo > 0 else 1.0) * (_sig(hi - u) if hi < 1 else 1.0)
-    weights *= (1 - BLUFF_EPS) * band + BLUFF_EPS * f
-    return weights
+    return (1 - BLUFF_EPS) * band + BLUFF_EPS * f
 
 
 # ════════════════════════════════════════════════════════════════════════════
 # Match memory (module globals persist for the whole 400-hand match)
 # ════════════════════════════════════════════════════════════════════════════
 E_DIST = _equity_distribution()
+E_GRID = {st: np.quantile(d, np.linspace(0.02, 0.98, 32)).astype(np.float32) for st, d in E_DIST.items()}
+TRUST = {}               # bot_id -> log P(actions | network) - log P(actions | frequency model)
 MODEL = OppModel()
+
+
+def nn_trust(bot_id):
+    """Posterior weight of the network vs the frequency model for this opponent (0.5 = no evidence)."""
+    return 1.0 / (1.0 + math.exp(-TRUST.get(bot_id, 0.0)))
 SNAPSHOTS = {}           # hand_num -> (start_stacks by seat, dealer, seat->bot_id)
 PROCESSED = set()        # hand_nums already folded into MODEL
 MY_ID = None
@@ -655,6 +676,14 @@ def _learn_from_log(match_log, current_hand):
                 sit = situation_features(ctx["street"], ctx["owed"], ctx["pot"], ctx["raises"], ctx["n_in"],
                                          rel_position(s, dealer, sh.n), sh.stack[s])
                 kind = sh.apply(s, act, amt)
+                bid = e.get("bot_id")
+                if bid != MY_ID and NN_TRUST and OPPNET is not None:
+                    # score both models on this action BEFORE learning from it
+                    grid = E_GRID.get(ctx["street"], E_GRID[max(E_GRID)])
+                    p_nn = float(nn_action_probs(sit, grid, opp_z(bid)).mean(axis=0)[action_class(kind)])
+                    p_fr = float(freq_prob(key, kind, MODEL.freqs(bid, key)))
+                    t = TRUST.get(bid, 0.0) + math.log(max(p_nn, 1e-3)) - math.log(max(p_fr, 1e-3))
+                    TRUST[bid] = max(-TRUST_CAP, min(TRUST_CAP, t))
                 if e.get("bot_id") != MY_ID:
                     ev = np.zeros(N_EVENT, dtype=np.float32)
                     ev[:N_SIT] = sit
@@ -908,6 +937,9 @@ def _ev_raise(T, st, my_final, opp_final, upct, evr, io):
             u = st["U"][:, i]
             fold_nn[:, i] = u < pr_nn[:, 0]
             rr_nn[:, i] = (u > 1 - pr_nn[:, 2]) & (o["stack"] > to_call)
+            if NN_TRUST and nn_trust(o["id"]) < 0.5:      # network reads this bot worse: v1's model
+                fold_nn[:, i] = fold_a[:, i]
+                rr_nn[:, i] = rr_band[:, i] & ~fold_a[:, i]
 
     # an opponent who already put a big share of their stack in rarely folds:
     # keep each would-be fold only with probability (1 - COMMIT_K * committed)
@@ -993,7 +1025,12 @@ def build_situation(state):
                 if OPPNET is not None and NN_RANGES:
                     # Bayes: weight of each possible hand *= P(this action | hand, their style)
                     p = nn_action_probs(sit, equity_vs_random(list(street_board), hole), opp_z(seat_ids.get(s)))
-                    weights[s] *= np.maximum(p[:, action_class(kind)], NN_MIN_LIKELIHOOD)
+                    lik = np.maximum(p[:, action_class(kind)], NN_MIN_LIKELIHOOD)
+                    if NN_TRUST:
+                        w = nn_trust(seat_ids.get(s))
+                        u_abs = absolute_percentiles(strength_all(street_board), hole)
+                        lik = w * lik + (1 - w) * range_likelihood(u_abs, key, kind, MODEL.freqs(seat_ids.get(s), key))
+                    weights[s] *= lik
                     top = weights[s].max()
                     if top > 0:
                         weights[s] /= top          # keep weights O(1): no underflow over long hands
