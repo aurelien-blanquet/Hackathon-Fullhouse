@@ -70,6 +70,16 @@ authors ship modules with the same names (`bot/`, `bot.py`, `src/`).
 | 2026-12-09 | new v2 without NN range updates vs new v2 | mixed, 80 | −18.1 ± 88.3 (no longer harmful) |
 | 2026-12-09 | v2 + trust, network blind to 2 authors, vs v1 | unseen, 80 | +11.8 ± 75.9 |
 | 2026-12-09 | same, trust on vs off | unseen, 80 | −15.1 ± 71.5 |
+| 2026-12-09 | v2 + preflop fix (no busting cost on non-all-in re-raises) vs v2 | mixed, 80 | +23.2 ± 74.1 (all-strong tables +109.8 ± 104.4); kept: provable bug |
+| 2026-12-09 | v2 + next-street lookahead on flop/turn calls vs v2 + preflop fix | mixed, 80 | −32.7 ± 71.0 → off (calls turned into raises) |
+
+### Calibration on strong tables (`scripts/calibrate.py --pool mixed`, 60 matches)
+
+v2 **under**-estimates folds (first-in raises 58% predicted vs 75% actual; postflop bets 22–60%
+vs 44–74%) and its bet EVs match outcomes: its steals and frequent flop bets are profitable
+here, even though the top bots bet less. Calls are the weak spot: one-street EVs overrate
+flop/turn calls in big pots (flop +12.8 predicted vs −2.3 ± 12.6 actual; turn +37.1 vs
++15.5 ± 18.8), while river calls, with no betting left, match (+81.7 vs +85.2).
 
 v2 beat v1 on the old synthetic population but lost to it against real entries: the
 opponent network, trained only on synthetic bots, scored a loss of 0.607 on real bots'

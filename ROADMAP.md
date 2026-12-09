@@ -61,10 +61,18 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 - [ ] Next: benchmark throughput is now the limit (±75 bb/match at 80 matches); run long benchmarks on a
       multi-core machine to separate v2 from v1, then go after strategy gaps (Week 4)
 
-## Week 4: 22 Dec – 4 Jan · Strategy gaps
-- [ ] Preflop: model the future value of raising (initiative). v1 limps strong hands too often.
-- [ ] Two-street lookahead for big pots
-- [ ] Widen the test population (LLM-style bots, bots that randomise to avoid being read)
+## Week 4: Strategy gaps (started 9 Dec)
+- [x] Diagnosis tools: `strategy_profile.py` (frequencies by hand strength and position vs the top bots),
+      `calibrate.py` on strong tables (predicted vs actual folds and EVs for bets, steals and calls)
+- [x] **Preflop limping bug fixed (9 Dec):** raises were charged the full "cost of busting" (~160bb) whenever
+      a re-raise could come, so AA scored −24bb for a UTG open. Top-30% hands now raised UTG 10% → 38%,
+      CO 44% → 66%, BTN 58% → 90%; +23 ± 74 bb/match (all-strong tables +110 ± 104). Same bug in v1 (frozen)
+- [x] Steals and frequent flop bets checked: profitable here (v2 under-estimates folds), so kept
+- [ ] **Calls in big flop/turn pots are overrated by ~15–20bb** (river calls are accurate). A one-sided
+      next-street lookahead for calls made v2 raise instead (−33 ± 71) → off. Needs a proper multi-street
+      EV for calls AND raises
+- [ ] AQo / 99-type hands still limp UTG: no value for the initiative a raise buys
+- [x] Widen the test population (72 public bots, 6 authors)
 
 ## Week 6: 5–11 Jan · Deployment hardening
 - [ ] Latency test under `taskset` with 0.5 CPU (now ~9 ms median on a full core)
@@ -88,3 +96,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 8 Dec | v2 vs v1, paired | **real FullHouse bots** (mixed tables) | −122.9 bb **per match** | 70.1 | 100 matches; strong tables −133 ± 84; v2 overfit to synthetic population |
 | 9 Dec | v2 (network retrained on real bots) vs v1, paired | real FullHouse bots (mixed tables) | +19.1 bb **per match** | 79.6 | 80 matches; held-out bots only: −31.2 ± 100.5; old v2 network: −122.9 |
 | 9 Dec | v2 (trust, network blind to these authors) vs v1, paired | **21 never-seen bots** (2 authors) | +11.8 bb **per match** | 75.9 | 80 matches; v2 +260, v1 +249 bb/match; trust on vs off −15.1 ± 71.5 |
+| 9 Dec | v2 + preflop limping fix vs v2, paired | real FullHouse bots (mixed tables) | +23.2 bb **per match** | 74.1 | 80 matches; all-strong tables +109.8 ± 104.4; next-street lookahead for calls −32.7 ± 71.0 (off) |

@@ -54,6 +54,8 @@ NN_PASSIVE = True         # use it for "who continues behind us" on passive pref
 NN_BETS = True            # use it for fold / re-raise predictions when we bet
 NN_TRUST = True           # per opponent, weight the network by how well it has predicted THAT bot so far
 TRUST_CAP = 8.0           # cap on the log-likelihood ratio, so trust can still move late in the match
+LOOKAHEAD = False         # flop/turn calls: model the bettor betting again next street. Off: -32.7 +- 71.0 bb/match;
+                          # penalising calls alone turned calls into raises (needs the same lookahead for raises)
 OVERBET_CAP = 2.5        # never put in more than this x (pot + call) at once...
 SHORT_STACK_BB = 20      # ...unless the effective stack is this short (then shoving is normal)
 COMMIT_K = 0.0           # off: FullHouse test -12.7 +- 43.9 bb/match at 2.5 (fold prob x (1 - COMMIT_K * share committed))
@@ -848,6 +850,26 @@ def evaluate_actions(st, sim):
         cont_rows = win * (base_pot + 2 * extra) - call_amt - extra
         ev_pressure = max(-call_amt, float(cont_rows[pressure].mean()))
         passive_rows = np.where(pressure, ev_pressure, passive_rows)
+    # lookahead (calls on flop/turn): whoever bet often bets again next street, mostly with the
+    # top of their range plus some bluffs. Then we pay another bet or give up; like a real
+    # player we cannot see the next card first, so we pick what is better ON AVERAGE.
+    # (calibration showed one-street EVs overrating flop/turn calls in big pots by 15-20bb)
+    if LOOKAHEAD and owed > 0 and street in (1, 2) and my_stack > call_amt:
+        W = NPR.random((n, max(m, 1)))
+        barrel = np.zeros(n, dtype=bool)
+        bettor_stack = 0
+        for i, o in enumerate(opps):
+            if o["allin"] or o["bet"] < st["current_bet"] or o["stack"] <= 0:
+                continue
+            pb = MODEL.freqs(o["id"], ("open",))[1]
+            barrel |= (upct[:, i] >= 1 - pb * (1 - BLUFF_EPS)) | (W[:, i] < pb * BLUFF_EPS)
+            bettor_stack = max(bettor_stack, o["stack"])
+        barrel &= ~pressure
+        B = min(FUTURE_BET_FRAC * base_pot, my_stack - call_amt, bettor_stack)
+        if barrel.any() and B > 0:
+            pay_rows = realise * win * (base_pot + 2 * B) - call_amt - B
+            ev_barrel = max(-call_amt, float(pay_rows[barrel].mean()))
+            passive_rows = np.where(barrel, ev_barrel, passive_rows)
     evs = {}
     if owed == 0:
         evs[("check", 0)] = float(passive_rows.mean())
