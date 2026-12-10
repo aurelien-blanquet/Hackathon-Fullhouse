@@ -68,9 +68,11 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
       a re-raise could come, so AA scored −24bb for a UTG open. Top-30% hands now raised UTG 10% → 38%,
       CO 44% → 66%, BTN 58% → 90%; +23 ± 74 bb/match (all-strong tables +110 ± 104). Same bug in v1 (frozen)
 - [x] Steals and frequent flop bets checked: profitable here (v2 under-estimates folds), so kept
-- [ ] **Calls in big flop/turn pots are overrated by ~15–20bb** (river calls are accurate). A one-sided
-      next-street lookahead for calls made v2 raise instead (−33 ± 71) → off. Needs a proper multi-street
-      EV for calls AND raises
+- [x] **Calls in big flop/turn pots are overrated by ~15–20bb** (river calls are accurate). A one-sided
+      next-street lookahead for calls made v2 raise instead (−33 ± 71) → off. **Checked 10 Dec, dropped:**
+      the marginal calls a better model would fold are break-even (lowest third −1.8 ± 8.0 bb, middle +0.2);
+      folding every big-pot call predicted < 20bb would gain +2.3 ± 14.3 bb/match. The overestimate sits in
+      the clearly good calls (+32.5 bb each actual), where it changes no decision
 - [ ] AQo / 99-type hands still limp UTG: no value for the initiative a raise buys
 - [x] Widen the test population (72 public bots, 6 authors)
 

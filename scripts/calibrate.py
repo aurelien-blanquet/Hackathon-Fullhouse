@@ -26,13 +26,15 @@ def main():
     ap.add_argument("--matches", type=int, default=60)
     ap.add_argument("--bot", default=str(ROOT / "bots" / "v1" / "bot.py"))
     ap.add_argument("--pool", default="population", help="population | final | qualifier | mixed | unseen")
+    ap.add_argument("--first", type=int, default=0, help="first match index (to split a run across processes)")
+    ap.add_argument("--out", help="save every postflop call (street, big pot, pot, predicted EV, result) as JSON")
     a = ap.parse_args()
     if a.pool != "population":
         sys.path.insert(0, str(ROOT / "scripts"))
         from compare import sample_table
         import eval7.xorshift_rand
     rows, call_rows = [], []
-    for k in range(a.matches):
+    for k in range(a.first, a.first + a.matches):
         calls = []
         seed = 60_000 + k
         v1 = fresh_v1(a.bot)
@@ -72,14 +74,15 @@ def main():
                 v1.RNG.setstate(saved[0]); v1.NPR.bit_generator.state = saved[1]
                 big = s["amount_owed"] + s["pot"] >= 0.25 * (s["your_stack"] + s["your_bet_this_street"])
                 calls.append(dict(hid=s["hand_id"], ev=evs.get(("call", 0), float("nan")), street=s["street"],
-                                  chips_before=s["your_stack"], big=big))
+                                  chips_before=s["your_stack"], big=big, pot=s["pot"], owed=s["amount_owed"]))
             return act
 
         def on_end(h, alive, fs):
             hid = f"m_h{h:04d}"
             for c in [c for c in calls if c["hid"] == hid]:
                 if "HERO" in fs.get("final_stacks", {}):
-                    call_rows.append((c["street"], c["big"], c["ev"], fs["final_stacks"]["HERO"] - c["chips_before"]))
+                    call_rows.append((c["street"], c["big"], c["ev"], fs["final_stacks"]["HERO"] - c["chips_before"],
+                                      c["pot"], c["owed"]))
                 calls.remove(c)
             if hid not in pending or "HERO" not in fs.get("final_stacks", {}):
                 return
@@ -112,6 +115,9 @@ def main():
         pe = np.mean([x[3] for x in r]) / 100; ae = np.mean([x[4] for x in r]) / 100
         se = np.std([x[4] for x in r]) / 100 / np.sqrt(len(r))
         print(f"{name:26s} {len(r):5d} {pf:13.0%} {af:7.0%} {pe:+9.1f} {ae:+9.1f} ± {1.96 * se:.1f}")
+    if a.out:
+        import json
+        json.dump(call_rows, open(a.out, "w"))
     if call_rows:
         print(f"\n{len(call_rows)} postflop calls: predicted EV vs actual result from that call on (bb, vs folding)")
         for street in ("flop", "turn", "river"):

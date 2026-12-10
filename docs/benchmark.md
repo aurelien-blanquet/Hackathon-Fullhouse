@@ -122,3 +122,9 @@ that never saw either author:
 Both bots win big against unknown strong bots; v2 and v1 are level, and per-opponent trust
 has no measurable effect (kept on as a safeguard). Effects of this size are below what
 80 matches can resolve (±75 bb/match): more matches = more CPU.
+
+Checked 10 Dec (`calibrate.py --out`, 80 matches, 209 big-pot flop/turn calls): the calls a
+corrected model would fold are break-even (predicted −9.6..+3.3 bb: actual −1.8 ± 8.0; +3.3..+16.4:
++0.2 ± 12.2), so folding them would gain at most ~+2 bb/match. The overestimate is in the clearly
+profitable calls (predicted > +16 bb: actual +32.5 ± 26.1 each), where it changes no decision.
+Multi-street EV for calls: not worth building.
