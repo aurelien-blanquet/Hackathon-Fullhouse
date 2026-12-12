@@ -8,6 +8,27 @@ python scripts/compare.py NEW/bot.py OLD/bot.py --matches 100            # mixed
 python scripts/compare.py NEW/bot.py OLD/bot.py --pool final              # strong tables only
 ```
 
+## Long runs on a laptop (`scripts/long_bench.py`)
+
+80 matches only resolve ±75 bb/match, because a match is winner-take-all in practice: stacks
+carry over and it ends when one bot holds every chip, so a bot scores about −100 (busted) or
++500 (won the table) and the paired difference is about −600, 0 or +600 (sd ≈ 340). Resolving
+±25 bb/match needs ~700 pairs per pool; ±10 needs ~4,500.
+
+```bash
+python scripts/long_bench.py bots/v2/bot.py bots/v1/bot.py --hours 8        # overnight, ~12k pairs
+python scripts/long_bench.py bots/v2/bot.py bots/v1/bot.py --target 25      # stop at ±25 in every pool
+python scripts/long_bench.py --report results/v2_vs_v1.jsonl                 # check a running file
+```
+
+Same paired matches as `compare.py` (pair k of a pool is identical to compare.py's match k with
+the same `--seed0`; checked), plus: every pair is appended to `results/<A>_vs_<B>.jsonl` at once,
+so Ctrl-C and re-running the same command resumes; pools (default final, qualifier, unseen) are
+interleaved so a time budget stays balanced; a running report every `--every` pairs; on macOS it
+runs under `caffeinate` so the Mac does not sleep. The report adds table wins / busts per bot and
+a sign test on the non-tied pairs. Default workers = cores − 2 (8 on a 10-core M-series Mac,
+~2.3 s per pair).
+
 ## Paired matches
 
 Match *k* is played twice, once with A and once with B in the same seat, with the same

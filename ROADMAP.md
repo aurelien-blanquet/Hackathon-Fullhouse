@@ -58,8 +58,8 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
       On tables of 21 unseen bots, v2 +260 and v1 +249 bb/match (difference +12 ± 76). Per-opponent trust
       (network vs frequency model, Bayesian weight) added: no measurable effect (−15 ± 72), kept as a safeguard.
       v2 network now trained on everything (synthetic 0.326, 72-bot field 0.393)
-- [ ] Next: benchmark throughput is now the limit (±75 bb/match at 80 matches); run long benchmarks on a
-      multi-core machine to separate v2 from v1, then go after strategy gaps (Week 4)
+- [x] Long local benchmark (12 Dec): `scripts/long_bench.py`, resumable, time budget, ~12k pairs a night on the Mac
+- [ ] Run it overnight: v2 vs v1 on final / qualifier / unseen tables, log the result here and in `docs/benchmark.md`
 
 ## Week 4: Strategy gaps (started 9 Dec)
 - [x] Diagnosis tools: `strategy_profile.py` (frequencies by hand strength and position vs the top bots),
