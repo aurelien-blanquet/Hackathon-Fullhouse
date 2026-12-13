@@ -101,3 +101,4 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
 | 9 Dec | v2 (network retrained on real bots) vs v1, paired | real FullHouse bots (mixed tables) | +19.1 bb **per match** | 79.6 | 80 matches; held-out bots only: −31.2 ± 100.5; old v2 network: −122.9 |
 | 9 Dec | v2 (trust, network blind to these authors) vs v1, paired | **21 never-seen bots** (2 authors) | +11.8 bb **per match** | 75.9 | 80 matches; v2 +260, v1 +249 bb/match; trust on vs off −15.1 ± 71.5 |
 | 9 Dec | v2 + preflop limping fix vs v2, paired | real FullHouse bots (mixed tables) | +23.2 bb **per match** | 74.1 | 80 matches; all-strong tables +109.8 ± 104.4; next-street lookahead for calls −32.7 ± 71.0 (off) |
+| 13 Dec | v2 vs **londrwus / gunslinger** in the same seat, paired | real FullHouse bots (mixed tables) | **+148.5 / +140.0** bb **per match** | 77.4 / 85.5 | 80 matches each; v2 +230, londrwus +81, gunslinger +90 bb/match |

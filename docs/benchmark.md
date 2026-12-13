@@ -150,3 +150,20 @@ corrected model would fold are break-even (predicted −9.6..+3.3 bb: actual −
 +0.2 ± 12.2), so folding them would gain at most ~+2 bb/match. The overestimate is in the clearly
 profitable calls (predicted > +16 bb: actual +32.5 ± 26.1 each), where it changes no decision.
 Multi-street EV for calls: not worth building.
+
+### v2 vs the best public bots, in the same seat (13 Dec, `compare.py`, mixed tables, 80 matches)
+
+| A vs B | A | B | difference (bb/match) |
+|---|---|---|---|
+| v2 vs londrwus (1st/~500 in 2026 qualifiers) | +229.6 | +81.1 | **+148.5 ± 77.4** (all-strong tables +219.9 ± 111.0) |
+| v2 vs gunslinger (4th in the 2026 final) | +229.6 | +89.5 | **+140.0 ± 85.5** (all-strong tables +194.0 ± 116.2) |
+
+In this field v2 is clearly stronger than the best public 2026 bots playing its seat. The
+field is those bots themselves, so this says nothing about the (unknown, probably stronger)
+2027 field.
+
+`scripts/spot_gap.py` (decision-level comparison: fork at each HERO decision where a reference
+bot would act differently, play the rest of the hand out both ways on the same deals) agrees:
+in a first match, copying londrwus's choices would have lost chips in most spot types (47%
+agreement). With no public bot better than v2, it is most useful with v2's own alternative
+actions as the "reference".
