@@ -227,3 +227,7 @@ data/*.npz
 data/*.log
 !bot/data/*.npz
 external/
+
+# long benchmark output (large)
+results/*.jsonl
+results_*.log

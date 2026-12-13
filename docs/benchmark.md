@@ -93,6 +93,7 @@ authors ship modules with the same names (`bot/`, `bot.py`, `src/`).
 | 2026-12-09 | same, trust on vs off | unseen, 80 | −15.1 ± 71.5 |
 | 2026-12-09 | v2 + preflop fix (no busting cost on non-all-in re-raises) vs v2 | mixed, 80 | +23.2 ± 74.1 (all-strong tables +109.8 ± 104.4); kept: provable bug |
 | 2026-12-09 | v2 + next-street lookahead on flop/turn calls vs v2 + preflop fix | mixed, 80 | −32.7 ± 71.0 → off (calls turned into raises) |
+| 2026-12-13 | **v2 vs v1** (`long_bench.py`, 7.8 h on the Mac) | final / qualifier / unseen, 6,000 each | **−1.5 ± 5.2**: final +4.6 ± 9.2, qualifier −3.0 ± 9.0, unseen −6.1 ± 9.0; pairs won 4,139 vs 4,392 (sign p = 0.006), tables won 7,946 vs 8,234, busts 8,336 vs 8,364 |
 
 ### Calibration on strong tables (`scripts/calibrate.py --pool mixed`, 60 matches)
 

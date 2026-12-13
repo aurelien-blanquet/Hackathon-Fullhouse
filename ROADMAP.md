@@ -59,7 +59,9 @@ parameter (equity, fold equity, implied odds). Details: `docs/v1-design.md`.
       (network vs frequency model, Bayesian weight) added: no measurable effect (−15 ± 72), kept as a safeguard.
       v2 network now trained on everything (synthetic 0.326, 72-bot field 0.393)
 - [x] Long local benchmark (12 Dec): `scripts/long_bench.py`, resumable, time budget, ~12k pairs a night on the Mac
-- [ ] Run it overnight: v2 vs v1 on final / qualifier / unseen tables, log the result here and in `docs/benchmark.md`
+- [x] **v2 vs v1, 18,000 pairs (13 Dec): −1.5 ± 5.2 bb/match: no difference.** final +4.6 ± 9.2, qualifier
+      −3.0 ± 9.0, unseen −6.1 ± 9.0. The neural opponent model adds nothing measurable over v1; v1 wins slightly
+      more pairs (4,392 vs 4,139, sign test p = 0.006) and more tables (8,234 vs 7,946)
 
 ## Week 4: Strategy gaps (started 9 Dec)
 - [x] Diagnosis tools: `strategy_profile.py` (frequencies by hand strength and position vs the top bots),
